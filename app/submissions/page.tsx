@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase";
 
 type Row = { id: string; score: number; solved: boolean; seconds_taken: number; created_at: string;
@@ -11,26 +10,72 @@ export default async function Submissions() {
     .order("created_at", { ascending: false }).limit(50);
   const rows = (data ?? []) as unknown as Row[];
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/challenges" className="underline">Back to challenges</Link>
-      <h1 className="mt-4 font-head text-4xl font-extrabold">Submissions</h1>
-      {error && <p role="alert">{error.message}</p>}
-      {!error && !rows.length && <p className="mt-4">No submissions yet. Submit a challenge to see it here.</p>}
-      {rows.map((s) => (
-        <details key={s.id} className="mt-3 border border-line bg-panel p-4">
-          <summary className="cursor-pointer">
-            <strong>{s.attempts.challenges?.title ?? "Challenge"}</strong>: score {s.score}{s.solved ? ", solved" : ""}.
-            Time {Math.floor(s.seconds_taken / 60)}m {s.seconds_taken % 60}s.
-            {" "}{new Date(s.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
-          </summary>
-          {Object.entries(s.files).map(([path, code]) => (
-            <div key={path} className="mt-3">
-              <h2 className="font-semibold">{path}</h2>
-              <pre className="overflow-x-auto bg-bg p-3 text-sm">{code}</pre>
-            </div>
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <section className="max-w-2xl">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent">Your progress</p>
+        <h1 className="mt-2 font-head text-4xl font-extrabold text-ink sm:text-5xl">Submissions</h1>
+        <p className="mt-3 text-lg text-mute">Review your submitted solutions and results.</p>
+      </section>
+
+      {error && (
+        <p role="alert" className="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800">
+          Could not load submissions: {error.message}
+        </p>
+      )}
+      {!error && !rows.length && (
+        <section className="mt-7 rounded-lg border border-line bg-panel px-5 py-10 text-center shadow-sm">
+          <h2 className="font-head text-2xl font-extrabold">No submissions yet</h2>
+          <p className="mt-2 text-mute">Complete a challenge and submit it to see your results here.</p>
+        </section>
+      )}
+      {!error && rows.length > 0 && (
+        <div className="mt-7 grid gap-4">
+          {rows.map((s) => (
+            <details key={s.id} className="rounded-lg border border-line bg-panel shadow-sm">
+              <summary className="cursor-pointer list-none p-4 sm:p-5">
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1.7fr)_0.65fr_0.9fr_0.8fr_1.35fr] sm:items-center">
+                  <div>
+                    <span className="text-sm text-mute">Challenge</span>
+                    <strong className="mt-1 block font-head text-lg text-ink">{s.attempts.challenges?.title ?? "Challenge"}</strong>
+                  </div>
+                  <div>
+                    <span className="text-sm text-mute">Score</span>
+                    <strong className="mt-1 block text-ink">{s.score}</strong>
+                  </div>
+                  <div>
+                    <span className="text-sm text-mute">Status</span>
+                    <span className={`mt-1 inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                      s.solved
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-rose-200 bg-rose-50 text-rose-800"
+                    }`}>
+                      {s.solved ? "Solved" : "Not solved"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-sm text-mute">Duration</span>
+                    <strong className="mt-1 block text-ink">{Math.floor(s.seconds_taken / 60)}m {s.seconds_taken % 60}s</strong>
+                  </div>
+                  <div>
+                    <span className="text-sm text-mute">Date</span>
+                    <time className="mt-1 block text-ink" dateTime={s.created_at}>
+                      {new Date(s.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+                    </time>
+                  </div>
+                </div>
+              </summary>
+              <div className="border-t border-line p-4 sm:p-5">
+                {Object.entries(s.files).map(([path, code]) => (
+                  <div key={path} className="mt-4 first:mt-0">
+                    <h2 className="font-semibold text-ink">{path}</h2>
+                    <pre className="mt-2 max-w-full overflow-x-auto rounded-md border border-line bg-bg p-3 text-sm">{code}</pre>
+                  </div>
+                ))}
+              </div>
+            </details>
           ))}
-        </details>
-      ))}
+        </div>
+      )}
     </main>
   );
 }
