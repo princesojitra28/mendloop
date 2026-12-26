@@ -43,6 +43,7 @@ button, a, input, select, textarea {
 @layer components {
   .field {
     @apply rounded-md border border-line bg-panel px-3 py-2 text-ink shadow-sm outline-none;
+    transition-duration: var(--motion-focus-duration, 150ms);
   }
   .field:hover {
     border-color: color-mix(in srgb, var(--accent) 60%, transparent);
