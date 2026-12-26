@@ -113,15 +113,15 @@ function InlineCode({ text }: { text: string }) {
 function InstructionCard({ title, text, count, rules }: { title: string; text: string; count?: number; rules?: boolean }) {
   const heading = count === undefined ? title : `${title} (${count})`;
   return (
-    <details open className={`rounded-lg border border-line shadow-sm ${rules ? "border-accent/40 bg-accent/5" : "bg-panel"}`}>
-      <summary className="cursor-pointer list-none px-4 py-3 font-head text-base font-extrabold text-ink">{heading}</summary>
-      <div className="border-t border-line px-4 py-3 text-[14px] leading-[1.6] text-[#33415c]">
+    <details open className={`rounded-xl border border-[#d6e2ec] shadow-sm ${rules ? "border-[#b8cee9] bg-[#edf5fb]" : "bg-white"}`}>
+      <summary className="cursor-pointer list-none px-3 py-2.5 font-head text-sm font-extrabold text-[var(--signed-ink)]">{heading}</summary>
+      <div className="border-t border-[#d6e2ec] px-3 py-3 text-[13px] leading-[1.55] text-[#33415c]">
         {rules ? <p className="whitespace-pre-line"><InlineCode text={text} /></p>
           : title === "Reported issues"
             ? <ol className="grid gap-1.5">
                 {text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, index) => (
                   <li key={index} className="flex gap-2">
-                    <span className="font-semibold text-accent">{index + 1}.</span>
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#dcecf7] text-xs font-bold text-[var(--signed-accent)]">{index + 1}</span>
                     <span><InlineCode text={line.replace(/^[-•]\s*/, "")} /></span>
                   </li>
                 ))}
@@ -186,27 +186,30 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
     : "The test did not provide a failure message.";
 
   return (
-    <section ref={panelRef} aria-live="polite" className="flex h-full min-h-0 flex-col overflow-hidden border-t border-line bg-panel">
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-        <h2 className="font-head text-lg font-extrabold text-ink">Results</h2>
-        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+    <section ref={panelRef} aria-live="polite" className="flex h-full min-h-0 flex-col overflow-hidden border-t border-[#34405e] bg-[#10182c]">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2 text-slate-200">
+        <h2 className="font-head text-base font-extrabold text-white">Results</h2>
+        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${
           status === "Error" ? "border-rose-200 bg-rose-50 text-rose-800"
             : status === "Running" ? "border-amber-200 bg-amber-50 text-amber-900"
               : "border-emerald-200 bg-emerald-50 text-emerald-800"
-        }`}>{status}</span>
-        <span className="ml-auto text-sm text-mute">{passed} passed · {failed} failed</span>
-        <button type="button" onClick={onRunAgain} disabled={running} className="field py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50">
+        }`}>
+          <span aria-hidden="true">{status === "Error" ? "×" : status === "Running" ? "…" : "✓"}</span>
+          {status}
+        </span>
+        <span className="ml-auto text-xs text-slate-400">{passed} passed · {failed} failed</span>
+        <button type="button" onClick={onRunAgain} disabled={running} className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-50">
           {running ? "Running..." : "Run again"}
         </button>
         <button type="button" onClick={onCollapse}
-          aria-expanded={resultsOpen} className="rounded-md px-2 py-1 text-sm font-semibold text-accent hover:bg-bg">
+          aria-expanded={resultsOpen} className="rounded-lg px-2 py-1 text-xs font-semibold text-[#8ab4ff] hover:bg-white/10">
           {resultsOpen ? "Collapse" : "Expand"}
         </button>
       </header>
       <div className={`min-h-0 flex-1 overflow-hidden ${resultsOpen
         ? wide ? "grid grid-cols-[minmax(12rem,38%)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]" : "overflow-y-auto"
         : "hidden"}`}>
-        <div className={`${wide ? "h-full min-h-0 overflow-y-auto border-r border-line" : "h-auto border-b border-line"} pb-6`}>
+        <div className={`${wide ? "h-full min-h-0 overflow-y-auto border-r border-white/10" : "h-auto border-b border-white/10"} pb-6`}>
           {rows.length === 0 ? (
             <p className="p-4 text-sm text-mute">{report.error ?? "Run checks to see test results."}</p>
           ) : (
@@ -216,10 +219,10 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
                   type="button" role="option" aria-selected={selected === index}
                   onClick={() => selectTest(index)} onKeyDown={(event) => selectWithKeys(event, index)}
                   className={`flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm ${
-                    selected === index ? "bg-accent/10" : "hover:bg-bg"
+                    selected === index ? "bg-white/10" : "hover:bg-white/5"
                   }`}>
-                  <span className="w-6 shrink-0 text-mute">{index + 1}</span>
-                  <span className="min-w-0 flex-1 truncate font-semibold text-ink">{displayName(row.name)}</span>
+                  <span className="w-6 shrink-0 text-slate-500">{index + 1}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold text-slate-200">{displayName(row.name)}</span>
                   <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${
                     row.passed ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                       : "border-rose-200 bg-rose-50 text-rose-800"
@@ -234,25 +237,25 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
             <p className="text-sm text-mute">Select a test to view details.</p>
           ) : selectedRow.passed ? (
             <div>
-              <h3 className="font-head text-lg font-extrabold text-ink">{displayName(selectedRow.name)}</h3>
-              <p className="mt-2 text-sm text-emerald-800">This test passed.</p>
+              <h3 className="font-head text-base font-extrabold text-white">{displayName(selectedRow.name)}</h3>
+              <p className="mt-2 inline-flex items-center gap-2 text-sm text-emerald-300"><span aria-hidden="true">✓</span>This test passed.</p>
             </div>
           ) : (
             <div>
-              <h3 className="font-head text-lg font-extrabold text-ink">{displayName(selectedRow.name)}</h3>
-              <p className="mt-2 text-sm text-rose-800">{failureMessage}</p>
+              <h3 className="font-head text-base font-extrabold text-white">{displayName(selectedRow.name)}</h3>
+              <p className="mt-2 inline-flex items-center gap-2 text-sm text-rose-300"><span aria-hidden="true">×</span>{failureMessage}</p>
               {(selectedRow.expected !== undefined || selectedRow.actual !== undefined) && (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {selectedRow.expected !== undefined && (
                     <div>
                       <h4 className="text-xs font-semibold uppercase tracking-wide text-mute">Expected</h4>
-                      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-bg p-3 font-mono text-sm text-ink">{selectedRow.expected}</pre>
+                      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-black/20 p-3 font-mono text-sm text-slate-200">{selectedRow.expected}</pre>
                     </div>
                   )}
                   {selectedRow.actual !== undefined && (
                     <div>
                       <h4 className="text-xs font-semibold uppercase tracking-wide text-mute">Actual</h4>
-                      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-bg p-3 font-mono text-sm text-ink">{selectedRow.actual}</pre>
+                      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-black/20 p-3 font-mono text-sm text-slate-200">{selectedRow.actual}</pre>
                     </div>
                   )}
                 </div>
@@ -404,9 +407,16 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
 
   const item = (p: string) => (
     <li key={p}>
-      <button onClick={() => open(p)} className={`w-full truncate px-3 py-1 text-left ${p === active ? "bg-bg font-semibold" : ""}`}>
-        {files[p].locked && <span role="img" aria-label="Locked">🔒 </span>}
-        {p.replace("scratch/", "")}{dirty.includes(p) && " •"}
+      <button onClick={() => open(p)} className={`flex w-full items-center gap-2 truncate rounded-lg px-2.5 py-2 text-left text-sm ${p === active ? "bg-[#dcecf7] font-semibold text-[var(--signed-accent)]" : "text-[#33415c] hover:bg-[#eaf4fb]"}`}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current" strokeWidth="1.8">
+          <path d="M6 2h8l4 4v16H6z" /><path d="M14 2v5h5" />
+        </svg>
+        <span className="min-w-0 flex-1 truncate">{p.replace("scratch/", "")}{dirty.includes(p) && " •"}</span>
+        {files[p].locked && (
+          <svg role="img" aria-label="Locked" viewBox="0 0 24 24" className="size-3.5 shrink-0 fill-none stroke-current" strokeWidth="2">
+            <rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" />
+          </svg>
+        )}
       </button>
     </li>
   );
@@ -493,32 +503,37 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
   return (
     <div className="workspace-route flex min-h-0 flex-col"
       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } }}>
-      <header className="sticky top-0 z-20 flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-panel px-3 py-1.5">
-        <Link href="/challenges" className="underline" onClick={(e) => { if (dirty.length && !window.confirm("Leave without saving?")) e.preventDefault(); }}>Challenges</Link>
+      <header className="sticky top-0 z-20 flex shrink-0 items-center gap-2 overflow-x-auto border-b border-white/70 bg-white/90 px-3 py-1.5 backdrop-blur-xl" style={{ boxShadow: "var(--signed-shadow-header)" }}>
+        <Link href="/challenges" className="text-sm font-semibold text-[var(--signed-accent)] hover:underline" onClick={(e) => { if (dirty.length && !window.confirm("Leave without saving?")) e.preventDefault(); }}>Challenges</Link>
         <h1 className="min-w-40 grow font-head text-lg">{c.title}</h1>
         <span role="status" className="shrink-0 text-sm text-mute">{status}</span>
-        <span role="timer" className={`shrink-0 text-sm ${left < 60 ? "font-semibold text-rose-500" : ""}`}>{over ? "Time is up" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
+        <span role="timer" className={`shrink-0 rounded-full border border-[#d6e2ec] bg-[#f4f9fc] px-2.5 py-1 text-xs font-semibold ${left < 60 ? "text-rose-600" : "text-[var(--signed-ink)]"}`}>{over ? "Time is up" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
         {over && <button onClick={async () => { await newAttempt(attemptId); window.location.reload(); }} className="btn">New attempt</button>}
         {over && <span className="shrink-0 text-sm font-semibold text-rose-700">New attempt is needed to Save, Run Checks or Submit.</span>}
         <button onClick={() => setLayout((current) => ({ ...current, instructionsOpen: !current.instructionsOpen }))}
-          aria-pressed={layout.instructionsOpen} className="field shrink-0 py-1.5">
-          {layout.instructionsOpen ? "Hide instructions" : "Show instructions"}
+          aria-label={layout.instructionsOpen ? "Hide instructions" : "Show instructions"} title={layout.instructionsOpen ? "Hide instructions" : "Show instructions"}
+          aria-pressed={layout.instructionsOpen} className="signed-control grid size-8 shrink-0 place-items-center border border-[#d6e2ec] bg-white text-[var(--signed-ink)] hover:bg-[#eaf4fb]">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-none stroke-current" strokeWidth="2"><path d="M4 5h16M4 12h10M4 19h16" /></svg>
         </button>
         <button onClick={() => setLayout((current) => ({ ...current, tutorOpen: !current.tutorOpen }))}
-          aria-pressed={layout.tutorOpen} className="field shrink-0 py-1.5">
-          {layout.tutorOpen ? "Hide AI tutor" : "Show AI tutor"}
+          aria-label={layout.tutorOpen ? "Hide AI tutor" : "Show AI tutor"} title={layout.tutorOpen ? "Hide AI tutor" : "Show AI tutor"}
+          aria-pressed={layout.tutorOpen} className="signed-control grid size-8 shrink-0 place-items-center border border-[#d6e2ec] bg-white text-[var(--signed-ink)] hover:bg-[#eaf4fb]">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-none stroke-current" strokeWidth="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" /></svg>
         </button>
-        <button onClick={resetLayout} className="field shrink-0 py-1.5">Reset layout</button>
-        <button onClick={async () => { if (await save()) setShowHistory(true); }} className="field shrink-0 py-1.5">History</button>
-        <button onClick={save} disabled={!dirty.length || over} className="field shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Save</button>
+        <button onClick={resetLayout} aria-label="Reset layout" title="Reset layout"
+          className="signed-control grid size-8 shrink-0 place-items-center border border-[#d6e2ec] bg-white text-[var(--signed-ink)] hover:bg-[#eaf4fb]">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-none stroke-current" strokeWidth="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+        </button>
+        <button onClick={async () => { if (await save()) setShowHistory(true); }} className="signed-control shrink-0 border border-[#d6e2ec] bg-white px-3 py-1.5 text-sm font-semibold text-[var(--signed-ink)] hover:bg-[#eaf4fb]">History</button>
+        <button onClick={save} disabled={!dirty.length || over} className="signed-control shrink-0 border border-[#d6e2ec] bg-white px-3 py-1.5 text-sm font-semibold text-[var(--signed-ink)] hover:bg-[#eaf4fb] disabled:cursor-not-allowed disabled:opacity-50">Save</button>
         {active.startsWith("scratch/") && <button disabled={running || over} onClick={() => start(() => runScratch(attemptId, active))} className="field shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Run file</button>}
-        <button disabled={running || over} onClick={() => start(() => runChecks(attemptId))} className="field shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Run Checks</button>
-        <button disabled={running || over} onClick={() => start(() => submitAttempt(attemptId))} className="btn shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Submit</button>
+        <button disabled={running || over} onClick={() => start(() => runChecks(attemptId))} className="signed-control shrink-0 border border-[var(--signed-accent)] bg-white px-3 py-1.5 text-sm font-semibold text-[var(--signed-accent)] hover:bg-[#eaf4fb] disabled:cursor-not-allowed disabled:opacity-50">Run Checks</button>
+        <button disabled={running || over} onClick={() => start(() => submitAttempt(attemptId))} className="signed-primary shrink-0 px-3 py-1.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50">Submit</button>
       </header>
       {showHistory && <History attemptId={attemptId} onClose={() => setShowHistory(false)} />}
       <div className="grid min-h-0 flex-1 lg:grid"
         style={{ gridTemplateColumns: outerGridColumns, transition: "grid-template-columns 200ms ease" }}>
-        <aside className={`min-h-0 overflow-y-auto border-r border-line bg-bg p-4 pb-8 transition-opacity duration-200 ${
+        <aside className={`min-h-0 overflow-y-auto border-r border-[#d6e2ec] bg-[#f4f9fc] p-3 pb-8 transition-opacity duration-200 ${
           layout.instructionsOpen ? "opacity-100" : "pointer-events-none overflow-hidden opacity-0"
         }`} style={{ gridColumn: 1 }}>
           <div className="grid gap-4">
@@ -538,19 +553,19 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
           style={{ gridColumn: 3, gridTemplateRows: `minmax(0,1fr) 5px ${layout.resultsOpen ? layout.results : 40}px` }}>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row lg:grid"
             style={{ gridRow: 1, gridTemplateColumns: `${layout.fileList}px 5px minmax(0,1fr)` }}>
-            <nav aria-label="Files" className="min-h-0 shrink-0 overflow-auto border-r border-line bg-panel py-2 sm:w-48 lg:w-auto">
+            <nav aria-label="Files" className="min-h-0 shrink-0 overflow-auto border-r border-[#34405e] bg-[#10182c] py-2 text-slate-300 sm:w-48 lg:w-auto">
               <ul>{paths.filter((p) => !p.startsWith("scratch/")).map(item)}</ul>
-              <p className="mt-3 px-3 text-mute">scratch (not scored)</p>
+              <p className="mt-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">scratch (not scored)</p>
               <ul className="pl-3">{paths.filter((p) => p.startsWith("scratch/")).map(item)}</ul>
-              <button onClick={newScratch} className="px-6 underline">New file</button>
+              <button onClick={newScratch} className="mx-3 mt-2 rounded-lg px-2 py-1 text-sm text-[#8ab4ff] hover:bg-white/10">+ New file</button>
             </nav>
             {resizeHandle("fileList", "Resize file list", "vertical")}
             <div className="flex min-w-0 flex-1 flex-col">
-              <div className="flex overflow-x-auto border-b border-line">
+              <div className="flex overflow-x-auto border-b border-[#34405e] bg-[#10182c]">
                 {tabs.map((p) => (
-                  <span key={p} className={`flex shrink-0 gap-2 border-r border-line px-3 py-1 ${p === active ? "bg-panel font-semibold" : ""}`}>
+                  <span key={p} className={`flex shrink-0 gap-2 border-r border-[#34405e] px-3 py-1.5 text-sm ${p === active ? "bg-[#17213a] font-semibold text-white" : "text-slate-400 hover:bg-white/5"}`}>
                     <button onClick={() => setActive(p)}>{p.split("/").pop()}{dirty.includes(p) && " •"}</button>
-                    <button onClick={() => close(p)} aria-label={`Close ${p}`}>×</button>
+                    <button onClick={() => close(p)} aria-label={`Close ${p}`} className="text-slate-500 hover:text-white">×</button>
                   </span>
                 ))}
               </div>

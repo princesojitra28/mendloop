@@ -1,2 +1,5 @@
-import { redirect } from "next/navigation";
-export default function Home() { redirect("/challenges"); }
+import LandingPage from "./LandingPage";
+
+export default function Home() {
+  return <LandingPage />;
+}

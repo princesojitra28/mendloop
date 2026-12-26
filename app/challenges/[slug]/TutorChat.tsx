@@ -30,14 +30,14 @@ export default function TutorChat({ attemptId, save }: { attemptId: string; save
   }
 
   return (
-    <aside className="flex h-[28rem] min-h-0 flex-col border-l border-line lg:h-full">
-      <h2 className="border-b border-line p-3 font-head text-lg">
+    <aside className="flex h-[28rem] min-h-0 flex-col border-l border-[#d6e2ec] bg-white lg:h-full">
+      <h2 className="border-b border-[#d6e2ec] p-3 font-head text-base text-[var(--signed-ink)]">
         AI tutor <span className="font-body text-sm text-mute">{chat.used} of 20 replies used</span>
       </h2>
-      <div aria-live="polite" className="min-h-0 flex-1 space-y-3 overflow-auto p-3">
+      <div aria-live="polite" className="min-h-0 flex-1 space-y-3 overflow-auto bg-[#f4f9fc] p-3">
         {!chat.messages.length && <p className="text-mute">Ask about an error or a line of code. You will get hints, not answers.</p>}
         {chat.messages.map((m, i) => (
-          <p key={i} className={`whitespace-pre-wrap break-words rounded-md p-2 ${m.role === "user" ? "ml-6 border border-line" : "bg-panel"}`}>
+          <p key={i} className={`whitespace-pre-wrap break-words rounded-2xl p-3 text-sm leading-6 ${m.role === "user" ? "ml-6 bg-[var(--signed-accent)] text-white" : "mr-6 border border-[#d6e2ec] bg-white text-[var(--signed-ink)]"}`}>
             <span className="block text-sm font-semibold">{m.role === "user" ? "You" : "Tutor"}</span>
             {m.content}
           </p>
@@ -46,11 +46,11 @@ export default function TutorChat({ attemptId, save }: { attemptId: string; save
         {chat.error && <p role="alert" className="border-l-4 border-accent pl-2">{chat.error}</p>}
         <div ref={end} />
       </div>
-      <div className="shrink-0 grid gap-2 border-t border-line p-3">
+      <div className="shrink-0 grid gap-2 border-t border-[#d6e2ec] bg-white p-3">
         <textarea aria-label="Your question" value={question} maxLength={2000} rows={3} className="field resize-none"
           placeholder="Why does this test fail?" onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-        <button onClick={send} disabled={busy || !question.trim() || chat.used >= 20} className="btn disabled:opacity-50">Ask</button>
+        <button onClick={send} disabled={busy || !question.trim() || chat.used >= 20} className="signed-primary min-h-10 disabled:opacity-50">Ask</button>
       </div>
     </aside>
   );

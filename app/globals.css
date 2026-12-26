@@ -9,6 +9,19 @@
   --mute:#56617a;
   --line:#cbd3e1;
   --accent:#2849c7;
+  --signed-sky:#dff3ff;
+  --signed-fade:#f8fafc;
+  --signed-card:#ffffff;
+  --signed-ink:#17213a;
+  --signed-muted:#56617a;
+  --signed-line:#cbd3e1;
+  --signed-accent:#2849c7;
+  --signed-radius-card:1.25rem;
+  --signed-radius-control:.75rem;
+  --signed-shadow-card:0 16px 44px rgba(41,93,124,.12);
+  --signed-shadow-header:0 8px 24px rgba(41,93,124,.08);
+  --signed-header-z:50;
+  --signed-overlay-z:60;
   color-scheme: light;
 }
 body { @apply min-w-0 bg-bg font-body text-[17px] text-ink; }
@@ -40,6 +53,96 @@ button, a, input, select, textarea {
     animation-iteration-count: 1 !important;
   }
 }
+.login-sky {
+  background: linear-gradient(180deg, #dff3ff 0%, #eef9ff 48%, #ffffff 100%);
+}
+.login-cloud {
+  position: absolute;
+  width: 170px;
+  height: 52px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.72);
+  filter: blur(.2px);
+  animation: cloud-drift 42s ease-in-out infinite alternate;
+}
+.login-cloud i {
+  position: absolute;
+  bottom: 16px;
+  display: block;
+  border-radius: 50%;
+  background: inherit;
+}
+.login-cloud i:nth-child(1) { left: 26px; width: 74px; height: 74px; }
+.login-cloud i:nth-child(2) { left: 78px; width: 96px; height: 96px; }
+.login-cloud i:nth-child(3) { left: 126px; width: 58px; height: 58px; }
+.login-cloud-one { top: 17%; left: -70px; opacity: .8; }
+.login-cloud-two { top: 62%; right: -60px; opacity: .56; animation-duration: 55s; animation-direction: alternate-reverse; }
+.login-cloud-three { top: 38%; left: 72%; opacity: .38; animation-duration: 64s; }
+.login-line {
+  position: absolute;
+  width: 42vw;
+  min-width: 320px;
+  height: 220px;
+  border: 1px solid rgba(40,73,199,.09);
+  border-radius: 50%;
+  transform: rotate(-10deg);
+}
+.login-line-one { top: 14%; left: -12%; }
+.login-line-two { right: -13%; bottom: 8%; transform: rotate(18deg); }
+.login-line-three { left: 31%; bottom: -110px; transform: rotate(4deg); }
+@keyframes cloud-drift {
+  from { transform: translate3d(-18px, 0, 0); }
+  to { transform: translate3d(36px, 8px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-cloud { animation: none !important; }
+}
+.admin-page {
+  --admin-slate:#253247;
+  --admin-slate-dark:#172033;
+  --admin-amber:#f5b544;
+  --admin-amber-dark:#8a5600;
+  --admin-grey:#eef1f4;
+  --admin-line:#d7dde4;
+  --admin-radius:.5rem;
+  background: var(--admin-grey);
+  color: var(--admin-slate-dark);
+}
+.admin-page .admin-panel {
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius);
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(23,32,51,.06);
+}
+.admin-page .admin-field {
+  border-radius: var(--admin-radius);
+  border-color: #cbd3dc;
+  background: #fff;
+  color: var(--admin-slate-dark);
+}
+.admin-page .admin-field:focus-visible {
+  border-color: var(--admin-amber-dark);
+  box-shadow: 0 0 0 3px rgba(245,181,68,.28);
+}
+.admin-page .admin-primary {
+  border-radius: var(--admin-radius);
+  background: var(--admin-slate);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(23,32,51,.16);
+}
+.admin-page .admin-primary:hover {
+  background: var(--admin-slate-dark);
+}
+.admin-page .admin-outline {
+  border-radius: var(--admin-radius);
+  border: 1px solid #9aa6b4;
+  background: #fff;
+  color: var(--admin-slate-dark);
+}
+.admin-page .admin-outline:hover {
+  border-color: var(--admin-amber-dark);
+  background: #fff8e8;
+}
 @layer components {
   .field {
     @apply rounded-md border border-line bg-panel px-3 py-2 text-ink shadow-sm outline-none;
@@ -55,5 +158,25 @@ button, a, input, select, textarea {
   .btn {
     @apply inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 font-semibold text-white shadow-sm;
     @apply hover:-translate-y-px hover:bg-[#203da9] hover:shadow-md;
+  }
+  .signed-page {
+    background: linear-gradient(180deg, var(--signed-sky) 0%, var(--signed-fade) 270px, var(--signed-fade) 100%);
+  }
+  .signed-card {
+    border-radius: var(--signed-radius-card);
+    background: var(--signed-card);
+    box-shadow: var(--signed-shadow-card);
+  }
+  .signed-control {
+    border-radius: var(--signed-radius-control);
+  }
+  .signed-primary {
+    border-radius: var(--signed-radius-control);
+    background: var(--signed-ink);
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(23,33,58,.14);
+  }
+  .signed-primary:hover {
+    background: #0f1729;
   }
 }
