@@ -4,7 +4,7 @@ import { sandbox } from "@/lib/runner";
 import { addSnapshot } from "@/lib/snapshots";
 import { supabaseServer } from "@/lib/supabase";
 
-export type Row = { name: string; passed: boolean; error: string };
+export type Row = { name: string; passed: boolean; error: string; expected?: string; actual?: string };
 export type Report = { error?: string; title?: string; rows?: Row[]; output?: string };
 const busy = new Set<string>();
 
@@ -48,16 +48,20 @@ async function execute(attemptId: string, mode: "check" | "submit" | "scratch", 
     // Hidden tests never reveal their name or error message.
     const rows = chosen.map((t, i) => t.is_hidden
       ? { name: `Hidden test ${++hidden}`, passed: results[i].passed, error: "" }
-      : { name: t.name, ...results[i] });
+      : { name: t.name, passed: results[i].passed, error: results[i].error,
+          ...(results[i].expected !== undefined ? { expected: results[i].expected } : {}),
+          ...(results[i].actual !== undefined ? { actual: results[i].actual } : {}) });
     const passed = rows.filter((r) => r.passed).length;
     const writable = Object.fromEntries(Object.entries(files).filter(([p]) => !locked.has(p)));
-    await addSnapshot(db, attemptId, writable, mode === "check" ? "run" : "submit", { passed, total: rows.length, rows: rows.filter((_, i) => !chosen[i].is_hidden) });
+    const storedRows = rows.map(({ name, passed, error }) => ({ name, passed, error }));
+    await addSnapshot(db, attemptId, writable, mode === "check" ? "run" : "submit",
+      { passed, total: rows.length, rows: storedRows.filter((_, i) => !chosen[i].is_hidden) });
     if (mode === "check") return { title: `${passed} of ${rows.length} visible tests passed`, rows };
 
     const score = Math.round((passed / rows.length) * 100);
     const solved = passed === rows.length;
     const { error } = await db.from("submissions").insert({
-      attempt_id: attemptId, score, solved, files: scored, results: rows,
+      attempt_id: attemptId, score, solved, files: scored, results: storedRows,
       seconds_taken: Math.round((Date.now() - Date.parse(attempt.started_at)) / 1000),
     });
     if (error) return { error: `Could not save the submission: ${error.message}` };

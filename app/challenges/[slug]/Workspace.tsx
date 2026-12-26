@@ -132,6 +132,120 @@ function InstructionCard({ title, text, count, rules }: { title: string; text: s
   );
 }
 
+function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: {
+  report: Report;
+  running: boolean;
+  onRunAgain: () => void;
+  resultsOpen: boolean;
+  onCollapse: () => void;
+}) {
+  const [selected, setSelected] = useState(0);
+  const testRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const rows = report.rows ?? [];
+  const passed = rows.filter((row) => row.passed).length;
+  const failed = rows.length - passed;
+  const selectedRow = rows[selected];
+  const status = running ? "Running" : report.error ? "Error" : "Completed";
+
+  useEffect(() => {
+    const firstFailed = rows.findIndex((row) => !row.passed);
+    setSelected(firstFailed >= 0 ? firstFailed : 0);
+  }, [report.rows]);
+
+  const selectWithKeys = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    let next = index;
+    if (event.key === "ArrowDown") next = Math.min(rows.length - 1, index + 1);
+    if (event.key === "ArrowUp") next = Math.max(0, index - 1);
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = rows.length - 1;
+    setSelected(next);
+    testRefs.current[next]?.focus();
+  };
+
+  const failureMessage = selectedRow?.error
+    ? selectedRow.error.split(/\r?\n/)[0].slice(0, 180)
+    : "The test did not provide a failure message.";
+
+  return (
+    <section aria-live="polite" className="@container flex min-h-0 flex-col overflow-hidden border-t border-line bg-panel">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+        <h2 className="font-head text-lg font-extrabold text-ink">Results</h2>
+        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+          status === "Error" ? "border-rose-200 bg-rose-50 text-rose-800"
+            : status === "Running" ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+        }`}>{status}</span>
+        <span className="ml-auto text-sm text-mute">{passed} passed · {failed} failed</span>
+        <button type="button" onClick={onRunAgain} disabled={running} className="field py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50">
+          {running ? "Running..." : "Run again"}
+        </button>
+        <button type="button" onClick={onCollapse}
+          aria-expanded={resultsOpen} className="rounded-md px-2 py-1 text-sm font-semibold text-accent hover:bg-bg">
+          {resultsOpen ? "Collapse" : "Expand"}
+        </button>
+      </header>
+      <div className={`min-h-0 flex-1 ${resultsOpen ? "grid grid-cols-1 @md:grid-cols-[minmax(12rem,0.7fr)_minmax(0,1.3fr)]" : "hidden"}`}>
+        <div className="min-h-0 overflow-y-auto border-b border-line @md:border-b-0 @md:border-r">
+          {rows.length === 0 ? (
+            <p className="p-4 text-sm text-mute">{report.error ?? "Run checks to see test results."}</p>
+          ) : (
+            <div role="listbox" aria-label="Visible tests" className="p-2">
+              {rows.map((row, index) => (
+                <button key={`${row.name}-${index}`} ref={(element) => { testRefs.current[index] = element; }}
+                  type="button" role="option" aria-selected={selected === index}
+                  onClick={() => setSelected(index)} onKeyDown={(event) => selectWithKeys(event, index)}
+                  className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm ${
+                    selected === index ? "bg-accent/10" : "hover:bg-bg"
+                  }`}>
+                  <span className="w-6 shrink-0 text-mute">{index + 1}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold text-ink">{row.name}</span>
+                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                    row.passed ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-200 bg-rose-50 text-rose-800"
+                  }`}>{row.passed ? "Passed" : "Failed"}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="min-h-0 overflow-y-auto p-4">
+          {!selectedRow ? (
+            <p className="text-sm text-mute">Select a test to view details.</p>
+          ) : selectedRow.passed ? (
+            <div>
+              <h3 className="font-head text-lg font-extrabold text-ink">{selectedRow.name}</h3>
+              <p className="mt-2 text-sm text-emerald-800">This test passed.</p>
+            </div>
+          ) : (
+            <div>
+              <h3 className="font-head text-lg font-extrabold text-ink">{selectedRow.name}</h3>
+              <p className="mt-2 text-sm text-rose-800">{failureMessage}</p>
+              {(selectedRow.expected !== undefined || selectedRow.actual !== undefined) && (
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {selectedRow.expected !== undefined && (
+                    <div>
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-mute">Expected</h4>
+                      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-bg p-3 font-mono text-sm text-ink">{selectedRow.expected}</pre>
+                    </div>
+                  )}
+                  {selectedRow.actual !== undefined && (
+                    <div>
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-mute">Actual</h4>
+                      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-bg p-3 font-mono text-sm text-ink">{selectedRow.actual}</pre>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Workspace({ challenge: c, attemptId, initial, hints, secondsLeft }: { secondsLeft: number; hints: string[]; challenge: Challenge; attemptId: string; initial: Files }) {
   const [files, setFiles] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -429,25 +543,11 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
             </div>
           </div>
           {resizeHandle("results", "Resize results panel", "horizontal")}
-          <section aria-live="polite" className="flex min-h-0 flex-col overflow-hidden border-t border-line lg:h-auto" style={{ gridRow: 3 }}>
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2">
-              <h2 className="font-semibold">Results</h2>
-              <button type="button" onClick={() => setLayout((current) => ({ ...current, resultsOpen: !current.resultsOpen }))}
-                aria-expanded={layout.resultsOpen} className="rounded-md px-2 py-1 text-sm font-semibold text-accent hover:bg-bg">
-                {layout.resultsOpen ? "Collapse" : "Expand"}
-              </button>
-            </header>
-            <div className={`min-h-0 flex-1 overflow-y-auto p-3 ${layout.resultsOpen ? "" : "hidden"}`}>
-              <h3 className="font-semibold">{report.error ?? report.title ?? "Click Run Checks to test your code."}</h3>
-              <ul>{report.rows?.map((r) => (
-                <li key={r.name} className="mt-1">
-                  <span className={r.passed ? "text-emerald-600" : "text-rose-500"}>{r.passed ? "✓ Pass" : "✗ Fail"}</span> {r.name}
-                  {r.error && <pre className="whitespace-pre-wrap pl-6 text-sm text-mute">{r.error}</pre>}
-                </li>
-              ))}</ul>
-              {report.output && <pre className="whitespace-pre-wrap text-sm">{report.output}</pre>}
-            </div>
-          </section>
+          <div style={{ gridRow: 3 }} className="min-h-0">
+            <ResultsPanel report={report} running={running} onRunAgain={() => start(() => runChecks(attemptId))}
+              resultsOpen={layout.resultsOpen}
+              onCollapse={() => setLayout((current) => ({ ...current, resultsOpen: !current.resultsOpen }))} />
+          </div>
         </main>
         {resizeHandle("tutor", "Resize AI tutor panel", "vertical", !layout.tutorOpen)}
         <div className={`h-full overflow-hidden transition-[opacity,transform] duration-200 ${

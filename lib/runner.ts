@@ -5,11 +5,32 @@ import { randomUUID } from "node:crypto";
 const CHILD = `
 const input = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const assert = require("assert");
+const inspect = require("util").inspect;
 const write = process.stdout.write.bind(process.stdout), exit = process.exit.bind(process);
 const Fn = (async () => {}).constructor;
 new Fn("assert", "load", input.code)(assert, (n) => require("/tmp/app/" + n)).then(
   () => write(input.nonce, () => exit(0)),
-  (e) => process.stderr.write(String((e && e.message) || e).slice(0, 500), () => exit(1)));
+  (e) => {
+    const own = (key) => e && Object.prototype.hasOwnProperty.call(e, key);
+    const format = (value) => {
+      try {
+        return inspect(value, {
+          customInspect: false,
+          getters: false,
+          depth: 4,
+          maxArrayLength: 50,
+          maxStringLength: 1000,
+          breakLength: 80,
+        }).slice(0, 3000);
+      }
+      catch { return "[Unable to format value]"; }
+    };
+    process.stderr.write(JSON.stringify({
+      message: String((e && e.message) || e).slice(0, 500),
+      expected: own("expected") ? format(e.expected) : undefined,
+      actual: own("actual") ? format(e.actual) : undefined,
+    }), () => exit(1));
+  });
 `;
 
 // Runs inside the container.
@@ -31,8 +52,12 @@ if (input.run) {
     const nonce = crypto.randomUUID();
     const r = node(["-e", ${JSON.stringify(CHILD)}], { input: JSON.stringify({ code, nonce }) });
     const passed = r.status === 0 && r.stdout.endsWith(nonce);
-    const error = passed ? "" : r.error ? "Time or output limit reached." : (r.stderr || "The test did not finish.").slice(0, 500);
-    return { passed, error };
+    let details = null;
+    if (!passed && !r.error && r.stderr) {
+      try { details = JSON.parse(r.stderr); } catch {}
+    }
+    const error = passed ? "" : r.error ? "Time or output limit reached." : (details?.message || r.stderr || "The test did not finish.").slice(0, 500);
+    return { passed, error, expected: details?.expected, actual: details?.actual };
   }) }));
 }
 `;

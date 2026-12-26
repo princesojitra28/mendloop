@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:runner": "node --test lib/runner.test.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
