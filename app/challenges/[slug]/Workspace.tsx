@@ -25,6 +25,43 @@ function ReadableList({ text }: { text: string }) {
   );
 }
 
+function InlineCode({ text }: { text: string }) {
+  const parts = text.split(/(`[^`]+`|[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/g);
+  return (
+    <>
+      {parts.map((part, index) => {
+        const code = part.startsWith("`") && part.endsWith("`") ? part.slice(1, -1) : part;
+        const isFile = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(code);
+        return isFile
+          ? <code key={index} className="rounded bg-bg px-1 py-0.5 font-mono text-[0.9em] text-ink">{code}</code>
+          : <span key={index}>{part}</span>;
+      })}
+    </>
+  );
+}
+
+function InstructionCard({ title, text, count, rules }: { title: string; text: string; count?: number; rules?: boolean }) {
+  const heading = count === undefined ? title : `${title} (${count})`;
+  return (
+    <details open className={`rounded-lg border border-line shadow-sm ${rules ? "border-accent/40 bg-accent/5" : "bg-panel"}`}>
+      <summary className="cursor-pointer list-none px-4 py-3 font-head text-base font-extrabold text-ink">{heading}</summary>
+      <div className="border-t border-line px-4 py-3 text-[14px] leading-[1.6] text-[#33415c]">
+        {rules ? <p className="whitespace-pre-line"><InlineCode text={text} /></p>
+          : title === "Reported issues"
+            ? <ol className="grid gap-1.5">
+                {text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, index) => (
+                  <li key={index} className="flex gap-2">
+                    <span className="font-semibold text-accent">{index + 1}.</span>
+                    <span><InlineCode text={line.replace(/^[-•]\s*/, "")} /></span>
+                  </li>
+                ))}
+              </ol>
+            : <p className="whitespace-pre-line"><InlineCode text={text} /></p>}
+      </div>
+    </details>
+  );
+}
+
 export default function Workspace({ challenge: c, attemptId, initial, hints, secondsLeft }: { secondsLeft: number; hints: string[]; challenge: Challenge; attemptId: string; initial: Files }) {
   const [files, setFiles] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -147,16 +184,15 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
         <button disabled={running || over} onClick={() => start(() => submitAttempt(attemptId))} className="btn shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Submit</button>
       </header>
       {showHistory && <History attemptId={attemptId} onClose={() => setShowHistory(false)} />}
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[18rem_1fr_17rem]">
-        <aside className="overflow-auto border-r border-line p-4">
-          {([["Description", c.description], ["Context", c.context], ["Reported issues", c.issues], ["Task and rules", c.rules]]).map(([h, body]) => (
-            <section key={h} className="mb-5">
-              <h2 className="font-head text-lg">{h}</h2>
-              {h === "Reported issues" || h === "Task and rules"
-                ? body ? <ReadableList text={body} /> : <p>Coming soon.</p>
-                : <p className="whitespace-pre-line">{body || "Coming soon."}</p>}
-            </section>
-          ))}
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(21.25rem,24rem)_1fr_17rem]">
+        <aside className="overflow-y-auto border-r border-line bg-bg p-4 pb-8">
+          <div className="grid gap-4">
+            <InstructionCard title="Description" text={c.description || "Coming soon."} />
+            <InstructionCard title="Context" text={c.context || "Coming soon."} />
+            <InstructionCard title="Reported issues" text={c.issues || "Coming soon."}
+              count={c.issues.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).length} />
+            <InstructionCard title="Task and rules" text={c.rules || "Coming soon."} rules />
+          </div>
           <h2 className="font-head text-lg">Hints</h2>
           {hints.map((h, i) => (
             <details key={i} className="mt-1"><summary className="cursor-pointer">Hint {i + 1}</summary><p>{h}</p></details>
