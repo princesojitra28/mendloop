@@ -2,12 +2,45 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root { --bg:#eef1f6; --panel:#fff; --ink:#17213a; --mute:#56617a; --line:#cbd3e1; --accent:#2849c7; color-scheme: light; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#111a2e; --panel:#19243d; --ink:#e8edf8; --mute:#a3aec6; --line:#2f3d5e; --accent:#8fa6ff; color-scheme: dark; }
+:root {
+  --bg:#eef1f6;
+  --panel:#fff;
+  --ink:#17213a;
+  --mute:#56617a;
+  --line:#cbd3e1;
+  --accent:#2849c7;
+  color-scheme: light;
 }
-body { @apply bg-bg text-ink font-body text-[17px]; }
+body { @apply min-w-0 bg-bg font-body text-[17px] text-ink; }
+button, a, input, select, textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: 200ms;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
 @layer components {
-  .field { @apply rounded-md border border-line bg-panel px-3 py-2; }
-  .btn { @apply rounded-md bg-accent px-4 py-2 font-semibold text-panel; }
+  .field {
+    @apply rounded-md border border-line bg-panel px-3 py-2 text-ink shadow-sm outline-none;
+  }
+  .field:hover {
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  .field:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 font-semibold text-white shadow-sm;
+    @apply hover:-translate-y-px hover:bg-[#203da9] hover:shadow-md;
+  }
 }

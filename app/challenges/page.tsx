@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase";
-import { logout } from "../login/actions";
+import ChallengeFilters from "./ChallengeFilters";
 
 type Params = { q?: string; language?: string; difficulty?: string; skill?: string };
 type Card = { slug: string; title: string; difficulty: string; language: string; time_limit_min: number; skills: string[] };
-const stripe: Record<string, string> = { beginner: "border-l-emerald-500", intermediate: "border-l-amber-500", advanced: "border-l-rose-500" };
+const difficultyStyles: Record<string, { label: string; badge: string }> = {
+  beginner: { label: "Beginner", badge: "border-emerald-200 bg-emerald-50 text-emerald-800" },
+  intermediate: { label: "Intermediate", badge: "border-amber-200 bg-amber-50 text-amber-900" },
+  advanced: { label: "Advanced", badge: "border-rose-200 bg-rose-50 text-rose-800" },
+};
 
 export default async function Challenges({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
@@ -19,40 +23,63 @@ export default async function Challenges({ searchParams }: { searchParams: Promi
     (!p.difficulty || c.difficulty === p.difficulty) &&
     (!p.skill || c.skills.includes(p.skill)));
 
-  const select = (name: keyof Params, label: string, options: string[]) => (
-    <select name={name} aria-label={label} defaultValue={p[name] ?? ""} className="field">
-      <option value="">{label}</option>
-      {options.map((o) => <option key={o}>{o}</option>)}
-    </select>
-  );
+  const languages = uniq(all.map((c) => c.language));
+  const skills = uniq(all.flatMap((c) => c.skills));
+  const count = `${shown.length} ${shown.length === 1 ? "challenge" : "challenges"}`;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <header className="flex items-center justify-between">
-        <h1 className="font-head text-4xl font-extrabold">Mendloop challenges</h1>
-        <Link href="/submissions" className="ml-auto mr-4 underline">Submissions</Link>
-        <form action={logout}><button className="underline">Log out</button></form>
-      </header>
-      <form key={JSON.stringify(p)} className="mt-6 flex flex-wrap gap-2">
-        <input name="q" aria-label="Search by title" placeholder="Search by title" defaultValue={p.q} className="field grow" />
-        {select("language", "All languages", uniq(all.map((c) => c.language)))}
-        {select("difficulty", "All levels", ["beginner", "intermediate", "advanced"])}
-        {select("skill", "All skills", uniq(all.flatMap((c) => c.skills)))}
-        <button className="btn">Search</button>
-        <Link href="/challenges" className="px-2 py-2 underline">Clear</Link>
-      </form>
-      {error && <p role="alert" className="mt-6">Could not load challenges: {error.message}</p>}
-      {!error && shown.length === 0 && <p className="mt-6">No challenges match. Clear the filters to see all of them.</p>}
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-        {shown.map((c) => (
-          <li key={c.slug} className={`flex flex-col gap-3 border border-l-8 border-line bg-panel p-5 ${stripe[c.difficulty]}`}>
-            <h2 className="font-head text-2xl">{c.title}</h2>
-            <p className="text-mute">{c.language}, {c.difficulty}, {c.time_limit_min} minutes</p>
-            <p className="flex flex-wrap gap-2">{c.skills.map((s) => <span key={s} className="rounded border border-line px-2 text-sm">{s}</span>)}</p>
-            <Link href={`/challenges/${c.slug}`} className="btn mt-auto self-start">View Challenge</Link>
-          </li>
-        ))}
-      </ul>
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <section className="max-w-2xl">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent">Practice track</p>
+        <h1 className="mt-2 font-head text-4xl font-extrabold text-ink sm:text-5xl">Challenges</h1>
+        <p className="mt-3 text-lg text-mute">Read the code, find the bug, and prove your fix with the test suite.</p>
+      </section>
+
+      <ChallengeFilters params={p} options={{ languages, difficulties: ["beginner", "intermediate", "advanced"], skills }} />
+
+      {error && (
+        <p role="alert" className="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800">
+          Could not load challenges: {error.message}
+        </p>
+      )}
+      {!error && shown.length === 0 && (
+        <section className="mt-6 rounded-lg border border-line bg-panel px-5 py-10 text-center shadow-sm">
+          <h2 className="font-head text-2xl font-extrabold">No challenges match</h2>
+          <p className="mt-2 text-mute">Try a different search or clear your filters to see every challenge.</p>
+          <Link href="/challenges" className="btn mt-5">Clear filters</Link>
+        </section>
+      )}
+      {!error && shown.length > 0 && (
+        <>
+          <div className="mt-7 flex items-center justify-between gap-3">
+            <p className="font-semibold text-ink">{count}</p>
+            <p className="text-sm text-mute">Choose a challenge to start an attempt.</p>
+          </div>
+          <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((c) => {
+              const difficulty = difficultyStyles[c.difficulty] ?? difficultyStyles.beginner;
+              return (
+                <li key={c.slug} className="h-full">
+                  <article className="flex h-full flex-col rounded-lg border border-line bg-panel p-5 shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-md motion-reduce:transform-none">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${difficulty.badge}`}>{difficulty.label}</span>
+                      <span className="rounded-full border border-line bg-bg px-2.5 py-1 text-xs font-semibold text-ink">{c.language}</span>
+                    </div>
+                    <h2 className="mt-4 font-head text-2xl font-extrabold text-ink">{c.title}</h2>
+                    <p className="mt-2 text-sm text-mute">{c.time_limit_min} minutes</p>
+                    <div className="mt-4 flex flex-1 flex-wrap content-start gap-2">
+                      {c.skills.map((skill) => (
+                        <span key={skill} className="rounded-md border border-line bg-bg px-2.5 py-1 text-sm text-ink">{skill}</span>
+                      ))}
+                    </div>
+                    <Link href={`/challenges/${c.slug}`} className="btn mt-5 self-start">Start challenge</Link>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </main>
   );
 }
