@@ -30,7 +30,7 @@ export default function TutorChat({ attemptId, save }: { attemptId: string; save
   }
 
   return (
-    <aside className="flex h-[28rem] min-h-0 flex-col border-l border-line lg:h-auto">
+    <aside className="flex h-[28rem] min-h-0 flex-col border-l border-line lg:h-full">
       <h2 className="border-b border-line p-3 font-head text-lg">
         AI tutor <span className="font-body text-sm text-mute">{chat.used} of 20 replies used</span>
       </h2>

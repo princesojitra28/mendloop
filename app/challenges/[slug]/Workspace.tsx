@@ -1,7 +1,7 @@
 "use client";
 import Editor from "@monaco-editor/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import History from "./History";
 import TutorChat from "./TutorChat";
 import { takeSnapshot } from "./snapshot-actions";
@@ -10,6 +10,76 @@ import { runChecks, runScratch, submitAttempt, type Report } from "./run";
 
 export type Files = Record<string, { content: string; locked: boolean }>;
 type Challenge = { title: string; description: string; context: string; issues: string; rules: string; time_limit_min: number };
+type Layout = {
+  instructions: number;
+  fileList: number;
+  tutor: number;
+  results: number;
+  instructionsOpen: boolean;
+  tutorOpen: boolean;
+  resultsOpen: boolean;
+};
+type Panel = "instructions" | "fileList" | "tutor" | "results";
+
+const STORAGE_KEY = "mendloop-workspace-layout-v1";
+const DEFAULT_LAYOUT: Layout = {
+  instructions: 360,
+  fileList: 192,
+  tutor: 272,
+  results: 224,
+  instructionsOpen: true,
+  tutorOpen: true,
+  resultsOpen: true,
+};
+const PANEL_LIMITS: Record<Panel, { min: number; max: number }> = {
+  instructions: { min: 280, max: 420 },
+  fileList: { min: 150, max: 280 },
+  tutor: { min: 220, max: 360 },
+  results: { min: 80, max: 600 },
+};
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+function safeLayout(value: unknown): Layout {
+  if (!value || typeof value !== "object") return DEFAULT_LAYOUT;
+  const candidate = value as Partial<Layout>;
+  const size = (key: Panel) => {
+    const saved = candidate[key];
+    return typeof saved === "number" && Number.isFinite(saved)
+      && saved >= PANEL_LIMITS[key].min && saved <= PANEL_LIMITS[key].max
+      ? saved
+      : DEFAULT_LAYOUT[key];
+  };
+  return {
+    instructions: size("instructions"),
+    fileList: size("fileList"),
+    tutor: size("tutor"),
+    results: size("results"),
+    instructionsOpen: typeof candidate.instructionsOpen === "boolean" ? candidate.instructionsOpen : true,
+    tutorOpen: typeof candidate.tutorOpen === "boolean" ? candidate.tutorOpen : true,
+    resultsOpen: typeof candidate.resultsOpen === "boolean" ? candidate.resultsOpen : true,
+  };
+}
+
+function fitLayout(layout: Layout, centerHeight = 0): Layout {
+  const available = Math.max(650, window.innerWidth - 15 - 320);
+  const openWidth = (layout.instructionsOpen ? layout.instructions : 0)
+    + layout.fileList + (layout.tutorOpen ? layout.tutor : 0);
+  if (openWidth <= available) return layout;
+  const scale = available / openWidth;
+  const resultMax = centerHeight ? Math.max(PANEL_LIMITS.results.min, Math.floor(centerHeight * 0.7)) : PANEL_LIMITS.results.max;
+  return {
+    ...layout,
+    instructions: layout.instructionsOpen
+      ? Math.max(PANEL_LIMITS.instructions.min, Math.floor(layout.instructions * scale))
+      : layout.instructions,
+    fileList: Math.max(PANEL_LIMITS.fileList.min, Math.floor(layout.fileList * scale)),
+    tutor: layout.tutorOpen
+      ? Math.max(PANEL_LIMITS.tutor.min, Math.floor(layout.tutor * scale))
+      : layout.tutor,
+    results: clamp(layout.results, PANEL_LIMITS.results.min, resultMax),
+  };
+}
 
 function ReadableList({ text }: { text: string }) {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -75,6 +145,49 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
   const [report, setReport] = useState<Report>({});
   const [running, setRunning] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
+  const [layoutReady, setLayoutReady] = useState(false);
+  const drag = useRef<{ panel: Panel; pointerId: number; start: number; value: number } | null>(null);
+  const centerRef = useRef<HTMLElement>(null);
+  const centerHeightRef = useRef(0);
+
+  useEffect(() => {
+    let loaded = DEFAULT_LAYOUT;
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored) loaded = safeLayout(JSON.parse(stored));
+    } catch {
+      loaded = DEFAULT_LAYOUT;
+    }
+    setLayout(fitLayout(loaded));
+    setLayoutReady(true);
+    const onResize = () => setLayout((current) => fitLayout(current, centerHeightRef.current));
+    window.addEventListener("resize", onResize);
+    const observer = new ResizeObserver(([entry]) => {
+      centerHeightRef.current = entry.contentRect.height;
+      setLayout((current) => fitLayout(current, entry.contentRect.height));
+    });
+    if (centerRef.current) observer.observe(centerRef.current);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!layoutReady) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(layout));
+    } catch {
+      // The layout still works for this visit when storage is unavailable.
+    }
+  }, [layout, layoutReady]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    return () => cancelAnimationFrame(frame);
+  }, [layout.instructions, layout.fileList, layout.tutor, layout.results,
+    layout.instructionsOpen, layout.tutorOpen, layout.resultsOpen]);
 
   const [left, setLeft] = useState(secondsLeft);
   const autoSubmit = useRef(() => {});
@@ -167,6 +280,83 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
   autoSubmit.current = () => start(() => submitAttempt(attemptId));
   const paths = Object.keys(files);
 
+  const updatePanel = (panel: Panel, value: number) => {
+    setLayout((current) => fitLayout({
+      ...current,
+      [panel]: clamp(value, PANEL_LIMITS[panel].min, PANEL_LIMITS[panel].max),
+      ...(panel === "results" ? { resultsOpen: true } : {}),
+    }, centerHeightRef.current));
+  };
+  const resetPanel = (panel: Panel) => setLayout((current) => ({
+    ...current,
+    [panel]: DEFAULT_LAYOUT[panel],
+    ...(panel === "results" ? { resultsOpen: true } : {}),
+  }));
+  const resetLayout = () => setLayout(DEFAULT_LAYOUT);
+
+  const startDrag = (event: ReactPointerEvent<HTMLDivElement>, panel: Panel) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = {
+      panel,
+      pointerId: event.pointerId,
+      start: panel === "results" ? event.clientY : event.clientX,
+      value: layout[panel],
+    };
+  };
+  const moveDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const activeDrag = drag.current;
+    if (!activeDrag || activeDrag.pointerId !== event.pointerId) return;
+    const position = activeDrag.panel === "results" ? event.clientY : event.clientX;
+    const delta = activeDrag.panel === "tutor" || activeDrag.panel === "results"
+      ? activeDrag.start - position
+      : position - activeDrag.start;
+    updatePanel(activeDrag.panel, activeDrag.value + delta);
+  };
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag.current?.pointerId === event.pointerId) drag.current = null;
+  };
+  const handleKey = (event: ReactKeyboardEvent<HTMLDivElement>, panel: Panel) => {
+    const step = event.shiftKey ? 40 : 10;
+    const decrease = event.key === "ArrowLeft" || event.key === "ArrowDown";
+    const increase = event.key === "ArrowRight" || event.key === "ArrowUp";
+    if (!decrease && !increase) return;
+    event.preventDefault();
+    const direction = decrease ? -1 : 1;
+    const sign = panel === "tutor" ? -1 : 1;
+    updatePanel(panel, layout[panel] + direction * step * sign);
+  };
+
+  const resizeHandle = (panel: Panel, label: string, orientation: "vertical" | "horizontal", hidden = false) => (
+    <div
+      role="separator"
+      aria-label={label}
+      aria-orientation={orientation}
+      aria-valuemin={PANEL_LIMITS[panel].min}
+      aria-valuemax={PANEL_LIMITS[panel].max}
+      aria-valuenow={layout[panel]}
+      tabIndex={hidden ? -1 : 0}
+      onPointerDown={(event) => startDrag(event, panel)}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onLostPointerCapture={endDrag}
+      onDoubleClick={() => resetPanel(panel)}
+      onKeyDown={(event) => handleKey(event, panel)}
+      style={{ gridRow: orientation === "horizontal" ? 2 : undefined }}
+      className={`${hidden ? "hidden" : "hidden lg:block"} ${
+        orientation === "vertical"
+          ? "cursor-col-resize bg-line hover:bg-accent focus-visible:bg-accent"
+          : "cursor-row-resize bg-line hover:bg-accent focus-visible:bg-accent"
+      } transition-colors duration-200 motion-reduce:transition-none`}
+    />
+  );
+
+  const outerColumns = layout.instructionsOpen
+    ? `${layout.instructions}px 5px minmax(0,1fr)`
+    : "0px 0px minmax(0,1fr)";
+  const outerGridColumns = `${outerColumns} ${layout.tutorOpen ? "5px" : "0px"} ${layout.tutorOpen ? `${layout.tutor}px` : "0px"}`;
+
   return (
     <div className="flex min-h-0 flex-col lg:h-[calc(100dvh-3.5rem)]"
       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } }}>
@@ -177,6 +367,15 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
         <span role="timer" className={`shrink-0 text-sm ${left < 60 ? "font-semibold text-rose-500" : ""}`}>{over ? "Time is up" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
         {over && <button onClick={async () => { await newAttempt(attemptId); window.location.reload(); }} className="btn">New attempt</button>}
         {over && <span className="shrink-0 text-sm font-semibold text-rose-700">New attempt is needed to Save, Run Checks or Submit.</span>}
+        <button onClick={() => setLayout((current) => ({ ...current, instructionsOpen: !current.instructionsOpen }))}
+          aria-pressed={layout.instructionsOpen} className="field shrink-0 py-1.5">
+          {layout.instructionsOpen ? "Hide instructions" : "Show instructions"}
+        </button>
+        <button onClick={() => setLayout((current) => ({ ...current, tutorOpen: !current.tutorOpen }))}
+          aria-pressed={layout.tutorOpen} className="field shrink-0 py-1.5">
+          {layout.tutorOpen ? "Hide AI tutor" : "Show AI tutor"}
+        </button>
+        <button onClick={resetLayout} className="field shrink-0 py-1.5">Reset layout</button>
         <button onClick={async () => { if (await save()) setShowHistory(true); }} className="field shrink-0 py-1.5">History</button>
         <button onClick={save} disabled={!dirty.length || over} className="field shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Save</button>
         {active.startsWith("scratch/") && <button disabled={running || over} onClick={() => start(() => runScratch(attemptId, active))} className="field shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Run file</button>}
@@ -184,8 +383,11 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
         <button disabled={running || over} onClick={() => start(() => submitAttempt(attemptId))} className="btn shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Submit</button>
       </header>
       {showHistory && <History attemptId={attemptId} onClose={() => setShowHistory(false)} />}
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(21.25rem,24rem)_1fr_17rem]">
-        <aside className="overflow-y-auto border-r border-line bg-bg p-4 pb-8">
+      <div className="grid min-h-0 flex-1 lg:grid"
+        style={{ gridTemplateColumns: outerGridColumns, transition: "grid-template-columns 200ms ease" }}>
+        <aside className={`overflow-y-auto border-r border-line bg-bg p-4 pb-8 transition-opacity duration-200 ${
+          layout.instructionsOpen ? "opacity-100" : "pointer-events-none overflow-hidden opacity-0"
+        }`} style={{ gridColumn: 1 }}>
           <div className="grid gap-4">
             <InstructionCard title="Description" text={c.description || "Coming soon."} />
             <InstructionCard title="Context" text={c.context || "Coming soon."} />
@@ -198,14 +400,18 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
             <details key={i} className="mt-1"><summary className="cursor-pointer">Hint {i + 1}</summary><p>{h}</p></details>
           ))}
         </aside>
-        <main className="flex min-h-0 min-w-0 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-            <nav aria-label="Files" className="shrink-0 overflow-auto border-r border-line bg-panel py-2 sm:w-48">
+        {resizeHandle("instructions", "Resize instructions panel", "vertical", !layout.instructionsOpen)}
+        <main ref={centerRef} className="flex min-h-0 min-w-0 flex-col lg:grid"
+          style={{ gridColumn: 3, gridTemplateRows: `minmax(0,1fr) 5px ${layout.resultsOpen ? layout.results : 40}px` }}>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row lg:grid"
+            style={{ gridRow: 1, gridTemplateColumns: `${layout.fileList}px 5px minmax(0,1fr)` }}>
+            <nav aria-label="Files" className="shrink-0 overflow-auto border-r border-line bg-panel py-2 sm:w-48 lg:w-auto">
               <ul>{paths.filter((p) => !p.startsWith("scratch/")).map(item)}</ul>
               <p className="mt-3 px-3 text-mute">scratch (not scored)</p>
               <ul className="pl-3">{paths.filter((p) => p.startsWith("scratch/")).map(item)}</ul>
               <button onClick={newScratch} className="px-6 underline">New file</button>
             </nav>
+            {resizeHandle("fileList", "Resize file list", "vertical")}
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex overflow-x-auto border-b border-line">
                 {tabs.map((p) => (
@@ -215,25 +421,40 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
                   </span>
                 ))}
               </div>
-              <div className="h-[60vh] lg:h-auto lg:min-h-0 lg:flex-1">
+              <div className="h-[60vh] lg:h-full lg:min-h-0 lg:flex-1">
                 <Editor theme="vs-dark" path={`${session}/${active}`} defaultValue={files[active].content}
                   onChange={(v) => { setStatus(""); setFiles((f) => ({ ...f, [active]: { ...f[active], content: v ?? "" } })); }}
                   options={{ readOnly: files[active].locked || over, minimap: { enabled: false }, fontSize: 15, automaticLayout: true }} />
               </div>
             </div>
           </div>
-          <section aria-live="polite" className="h-56 shrink-0 overflow-auto border-t border-line p-3">
-            <h2 className="font-semibold">{report.error ?? report.title ?? "Click Run Checks to test your code."}</h2>
-            <ul>{report.rows?.map((r) => (
-              <li key={r.name} className="mt-1">
-                <span className={r.passed ? "text-emerald-600" : "text-rose-500"}>{r.passed ? "✓ Pass" : "✗ Fail"}</span> {r.name}
-                {r.error && <pre className="whitespace-pre-wrap pl-6 text-sm text-mute">{r.error}</pre>}
-              </li>
-            ))}</ul>
-            {report.output && <pre className="whitespace-pre-wrap text-sm">{report.output}</pre>}
+          {resizeHandle("results", "Resize results panel", "horizontal")}
+          <section aria-live="polite" className="flex min-h-0 flex-col overflow-hidden border-t border-line lg:h-auto" style={{ gridRow: 3 }}>
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-3 py-2">
+              <h2 className="font-semibold">Results</h2>
+              <button type="button" onClick={() => setLayout((current) => ({ ...current, resultsOpen: !current.resultsOpen }))}
+                aria-expanded={layout.resultsOpen} className="rounded-md px-2 py-1 text-sm font-semibold text-accent hover:bg-bg">
+                {layout.resultsOpen ? "Collapse" : "Expand"}
+              </button>
+            </header>
+            <div className={`min-h-0 flex-1 overflow-y-auto p-3 ${layout.resultsOpen ? "" : "hidden"}`}>
+              <h3 className="font-semibold">{report.error ?? report.title ?? "Click Run Checks to test your code."}</h3>
+              <ul>{report.rows?.map((r) => (
+                <li key={r.name} className="mt-1">
+                  <span className={r.passed ? "text-emerald-600" : "text-rose-500"}>{r.passed ? "✓ Pass" : "✗ Fail"}</span> {r.name}
+                  {r.error && <pre className="whitespace-pre-wrap pl-6 text-sm text-mute">{r.error}</pre>}
+                </li>
+              ))}</ul>
+              {report.output && <pre className="whitespace-pre-wrap text-sm">{report.output}</pre>}
+            </div>
           </section>
         </main>
-        <TutorChat attemptId={attemptId} save={save} />
+        {resizeHandle("tutor", "Resize AI tutor panel", "vertical", !layout.tutorOpen)}
+        <div className={`h-full overflow-hidden transition-[opacity,transform] duration-200 ${
+          layout.tutorOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`} style={{ gridColumn: 5, transform: layout.tutorOpen ? "translateX(0)" : "translateX(12px)" }}>
+          <TutorChat attemptId={attemptId} save={save} />
+        </div>
       </div>
     </div>
   );
