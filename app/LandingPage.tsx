@@ -1,27 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motionTiming } from "@/lib/motion";
 
 const recipientEmail = "princesojitra75@gmail.com";
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const reducedMotion = useReducedMotion();
   return (
-    <motion.div
-      initial={reducedMotion ? false : { opacity: 0, y: 22 }}
-      whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.18 }}
-      transition={{
-        duration: reducedMotion ? 0 : motionTiming.card.duration,
-        delay: reducedMotion ? 0 : delay,
-        ease: motionTiming.card.ease,
-      }}
-      className={className}>
+    <div data-gsap-delay={delay} className={`gsap-reveal ${className}`}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -90,7 +84,7 @@ function LandingNav() {
   );
 }
 
-function HeroVisual() {
+function HeroVisual({ editorRef }: { editorRef: RefObject<HTMLDivElement | null> }) {
   const reducedMotion = useReducedMotion();
   const fixedLine = "items.reduce((sum, i) => sum + i.price, 0)";
   const buggyLine = "items.map(i => i.price)";
@@ -130,11 +124,7 @@ function HeroVisual() {
   const fixed = phase === "fixed";
 
   return (
-    <motion.div
-      initial={reducedMotion ? false : { opacity: 0, y: 26, rotate: 1 }}
-      animate={{ opacity: 1, y: 0, rotate: 0 }}
-      transition={{ duration: reducedMotion ? 0 : motionTiming.card.duration, delay: reducedMotion ? 0 : 0.12, ease: motionTiming.card.ease }}
-      className="min-w-0">
+    <div ref={editorRef} className="min-w-0 origin-center">
       <div className="overflow-hidden rounded-2xl border border-[#34405e] bg-[#10182c] shadow-[0_24px_70px_rgba(23,33,58,.24)]">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <div className="flex items-center gap-2">
@@ -198,7 +188,49 @@ function HeroVisual() {
           <span className="ml-auto text-xs text-slate-500">Scripted demo · no test runner call</span>
         </div>
       </div>
-    </motion.div>
+    </div>
+  );
+}
+
+function StoryEditor({ phase, lineRef }: { phase: number; lineRef: RefObject<HTMLSpanElement | null> }) {
+  const fixed = phase >= 2;
+  const labels = ["Pick", "Read", "Fix", "Run tests"];
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#34405e] bg-[#10182c] shadow-[0_24px_70px_rgba(23,33,58,.16)]">
+      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="size-2.5 rounded-full bg-[#ff6b6b]" />
+          <span className="size-2.5 rounded-full bg-[#ffd166]" />
+          <span className="size-2.5 rounded-full bg-[#64d8a3]" />
+        </div>
+        <span className="font-mono text-xs text-slate-400">total.js</span>
+        <span className="rounded-full border border-white/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{labels[phase]}</span>
+      </div>
+      <div className="grid min-w-0 gap-0 sm:grid-cols-[1fr_150px]">
+        <div className="min-w-0 border-b border-white/10 p-4 sm:border-b-0 sm:border-r sm:p-5">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Code</p>
+          <pre className="min-h-[160px] whitespace-pre-wrap break-words font-mono text-[clamp(.72rem,1.5vw,.88rem)] leading-7 text-slate-200">
+            <span>{"function total(items) {\n"}</span>
+            <span>{"  return "}</span>
+            <span ref={lineRef} className="rounded px-1 text-[#ff8a8a]">
+              {fixed ? "items.reduce((sum, i) => sum + i.price, 0)" : "items.map(i => i.price)"}
+            </span>
+            <span>{";\n}"}</span>
+          </pre>
+        </div>
+        <div className="p-4 sm:p-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Test result</p>
+          <div className={`mt-4 rounded-lg border p-3 ${fixed ? "border-[#64d8a3]/60 bg-[#64d8a3]/10" : "border-[#ff6b6b]/60 bg-[#ff6b6b]/10"}`}>
+            <p className={`font-head text-sm font-extrabold ${fixed ? "text-[#64d8a3]" : "text-[#ff8a8a]"}`}>
+              {fixed ? "Test passed" : "Test failed"}
+            </p>
+            <p className="mt-2 text-xs leading-5 text-slate-400">
+              {fixed ? "Expected 30, got 30." : "Expected 30, got [10, 20]."}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -275,6 +307,145 @@ function ContactForm() {
 
 export default function LandingPage() {
   const reducedMotion = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const heroEditorRef = useRef<HTMLDivElement>(null);
+  const storyRef = useRef<HTMLElement>(null);
+  const storyEditorRef = useRef<HTMLDivElement>(null);
+  const storyStepsRef = useRef<HTMLDivElement>(null);
+  const storyLineRef = useRef<HTMLSpanElement>(null);
+  const loopPathRef = useRef<SVGPathElement>(null);
+  const [storyPhase, setStoryPhase] = useState(0);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(frame);
+  }, [storyPhase]);
+
+  useGSAP(() => {
+    const media = gsap.matchMedia();
+    media.add({
+      desktop: "(min-width: 768px)",
+      reduced: "(prefers-reduced-motion: reduce)",
+    }, (context) => {
+      if (context.conditions?.reduced) return;
+      const desktop = Boolean(context.conditions?.desktop);
+
+      gsap.from(".hero-line", {
+        yPercent: 110,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.12,
+        ease: "power3.out",
+      });
+
+      gsap.utils.toArray<HTMLElement>(".gsap-parallax").forEach((symbol) => {
+        gsap.to(symbol, {
+          yPercent: Number(symbol.dataset.speed ?? 18),
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroSectionRef.current,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 1,
+          },
+        });
+      });
+
+      gsap.utils.toArray<HTMLElement>(".gsap-reveal").forEach((element) => {
+        gsap.from(element, {
+          opacity: 0,
+          y: 28,
+          duration: 0.55,
+          delay: Number(element.dataset.gsapDelay ?? 0),
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: element,
+            start: "top 82%",
+            once: true,
+          },
+        });
+      });
+
+      gsap.from(".feature-card", {
+        opacity: 0,
+        xPercent: (index) => index % 2 === 0 ? -18 : 18,
+        duration: 0.65,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "#features",
+          start: "top 70%",
+          once: true,
+        },
+      });
+
+      gsap.from(".final-word", {
+        opacity: 0,
+        yPercent: 120,
+        duration: 0.58,
+        stagger: 0.07,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "#final-section",
+          start: "top 72%",
+          once: true,
+        },
+      });
+
+      gsap.fromTo(loopPathRef.current, {
+        strokeDashoffset: 1,
+      }, {
+        strokeDashoffset: 0,
+        ease: "none",
+        scrollTrigger: {
+          trigger: rootRef.current,
+          start: "top 75%",
+          end: "bottom 20%",
+          scrub: 1,
+        },
+      });
+
+      if (desktop) {
+        gsap.to(heroEditorRef.current, {
+          rotate: 1.5,
+          scale: 0.96,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroSectionRef.current,
+            start: "top 72%",
+            end: "bottom top",
+            scrub: 1,
+          },
+        });
+
+        const storySteps = gsap.utils.toArray<HTMLElement>("[data-story-step]");
+        storySteps.forEach((step, index) => {
+          ScrollTrigger.create({
+            trigger: step,
+            start: "top 55%",
+            end: "bottom 45%",
+            onEnter: () => setStoryPhase(index),
+            onEnterBack: () => setStoryPhase(index),
+            onLeaveBack: () => setStoryPhase(index === 0 ? 0 : index - 1),
+          });
+        });
+
+        gsap.to(storyLineRef.current, {
+          color: "#64d8a3",
+          backgroundColor: "rgba(100,216,163,.10)",
+          ease: "none",
+          scrollTrigger: {
+            trigger: storySteps[2],
+            start: "top 55%",
+            end: "bottom 45%",
+            scrub: true,
+          },
+        });
+      }
+    });
+    return () => media.revert();
+  }, { scope: rootRef });
+
   const helps = [
     ["Build debugging skill", "Practice noticing suspicious assumptions, broken paths, and the evidence tests reveal."],
     ["Read unfamiliar code", "Work through code written by someone else instead of relying on a familiar codebase."],
@@ -302,25 +473,32 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <div ref={rootRef} className="min-h-screen bg-bg text-ink">
       <LandingNav />
-      <main>
+      <main className="relative">
+        <svg aria-hidden="true" viewBox="0 0 1440 4000" preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+          <path ref={loopPathRef} d="M-120 520 C 560 410, 900 720, 720 1080 S 320 1460, 740 1800 S 1180 2250, 710 2580 S 300 3020, 760 3400 S 1110 3740, 920 4140"
+            fill="none" stroke="rgba(40,73,199,.18)" strokeWidth="2" vectorEffect="non-scaling-stroke"
+            pathLength="1" style={{ strokeDasharray: 1, strokeDashoffset: 1 }} />
+        </svg>
         <section
+          ref={heroSectionRef}
           style={{
             backgroundImage: "radial-gradient(circle at center, rgba(23,33,58,.10) 1px, transparent 1px)",
             backgroundSize: "24px 24px",
           }}
           className="relative overflow-hidden border-b border-line">
+          <span aria-hidden="true" data-speed="-12" className="gsap-parallax pointer-events-none absolute left-[8%] top-[18%] font-mono text-5xl font-bold text-accent/10">{`{ }`}</span>
+          <span aria-hidden="true" data-speed="18" className="gsap-parallax pointer-events-none absolute right-[7%] top-[32%] font-mono text-6xl font-bold text-accent/10">{`=>`}</span>
+          <span aria-hidden="true" data-speed="-24" className="gsap-parallax pointer-events-none absolute bottom-[14%] left-[42%] font-mono text-4xl font-bold text-accent/10">{`;`}</span>
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.82fr_1.18fr] lg:px-8 lg:py-20">
-            <motion.div
-              initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reducedMotion ? 0 : motionTiming.card.duration, ease: motionTiming.card.ease }}>
+            <div>
               <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent">Code comprehension practice</p>
               <h1 className="mt-4 font-head text-[clamp(2.55rem,5vw,4.6rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-ink">
-                <span className="block">Read the code.</span>
-                <span className="block">Find the bug.</span>
-                <span className="block text-mute">Prove the fix.</span>
+                <span className="hero-line block overflow-hidden"><span className="block">Read the code.</span></span>
+                <span className="hero-line block overflow-hidden"><span className="block">Find the bug.</span></span>
+                <span className="hero-line block overflow-hidden"><span className="block text-mute">Prove the fix.</span></span>
               </h1>
               <p className="mt-5 max-w-xl text-base leading-7 text-mute sm:text-lg">
                 Practice reading unfamiliar code, finding bugs, and proving your fixes with tests.
@@ -333,30 +511,8 @@ export default function LandingPage() {
                   See how it works
                 </Link>
               </div>
-            </motion.div>
-            <HeroVisual />
-          </div>
-        </section>
-
-        <section id="what-is-it" className="scroll-mt-24 border-b border-line bg-panel">
-          <div className="mx-auto grid max-w-7xl gap-12 px-4 py-24 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-32">
-            <Reveal>
-              <SectionHeading eyebrow="What is it" title="A practice space for reading code."
-                description="Mendloop helps people practice reading unfamiliar code, finding bugs, and proving their fixes with tests." />
-            </Reveal>
-            <Reveal delay={0.12} className="grid gap-4 sm:grid-cols-3">
-              {[
-                ["01", "Read", "Follow the code and its context."],
-                ["02", "Find", "Spot the bug and explain it."],
-                ["03", "Prove", "Run tests and verify your fix."],
-              ].map(([number, title, text]) => (
-                <div key={number} className="rounded-xl border border-line bg-bg p-5">
-                  <span className="font-head text-sm font-extrabold text-accent">{number}</span>
-                  <h3 className="mt-6 font-head text-xl font-extrabold text-ink">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-mute">{text}</p>
-                </div>
-              ))}
-            </Reveal>
+            </div>
+            <HeroVisual editorRef={heroEditorRef} />
           </div>
         </section>
 
@@ -379,21 +535,30 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="how-it-works" className="scroll-mt-24 border-b border-line bg-panel">
-          <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
+        <section ref={storyRef} id="how-it-works" className="relative scroll-mt-24 border-b border-line bg-panel">
+          <span id="what-is-it" className="scroll-mt-24 absolute top-0" />
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
             <Reveal>
-              <SectionHeading eyebrow="How it works" title="From challenge to verified fix." />
+              <SectionHeading eyebrow="What is it · How it works" title="A practice space for reading code."
+                description="Mendloop helps people practice reading unfamiliar code, finding bugs, and proving their fixes with tests." />
             </Reveal>
-            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {steps.map(([title, text], index) => (
-                <Reveal key={title} delay={index * 0.08}>
-                  <article className="relative h-full rounded-xl border border-line bg-bg p-6">
-                    <span className="font-head text-5xl font-extrabold text-accent/15">{index + 1}</span>
-                    <h3 className="mt-5 font-head text-xl font-extrabold text-ink">{title}</h3>
-                    <p className="mt-3 leading-7 text-mute">{text}</p>
+            <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)]">
+              <div ref={storyEditorRef}
+                className="h-fit self-start lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-64px)] lg:items-center">
+                <StoryEditor phase={storyPhase} lineRef={storyLineRef} />
+              </div>
+              <div ref={storyStepsRef} className="grid gap-6">
+                {steps.map(([title, text], index) => (
+                  <article key={title} data-story-step={index}
+                    className="flex min-h-0 items-center rounded-xl border border-line bg-bg p-6 lg:min-h-[260px]">
+                    <div>
+                      <span className="font-head text-4xl font-extrabold text-accent/15">{index + 1}</span>
+                      <h3 className="mt-4 font-head text-2xl font-extrabold text-ink">{title}</h3>
+                      <p className="mt-3 max-w-sm leading-7 text-mute">{text}</p>
+                    </div>
                   </article>
-                </Reveal>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -402,12 +567,12 @@ export default function LandingPage() {
           <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
             <Reveal>
               <SectionHeading eyebrow="Features" title="Tools already built into Mendloop."
-                description="The landing page reflects the product that exists today—no extra promises." />
+                description="The tools available in the Mendloop practice workspace." />
             </Reveal>
             <div className="mt-12 grid gap-5 sm:grid-cols-2">
               {features.map(([title, text], index) => (
                 <Reveal key={title} delay={index * 0.08}>
-                  <article className="h-full rounded-xl border border-line bg-panel p-6 shadow-sm">
+                  <article className="feature-card h-full rounded-xl border border-line bg-panel p-6 shadow-sm">
                     <div className="flex items-center gap-3">
                       <span className="grid size-10 place-items-center rounded-lg bg-accent text-sm font-extrabold text-white">{index + 1}</span>
                       <h3 className="font-head text-xl font-extrabold text-ink">{title}</h3>
@@ -427,7 +592,8 @@ export default function LandingPage() {
             </Reveal>
             <Reveal delay={0.12} className="grid gap-3">
               {faqs.map(([question, answer]) => (
-                <details key={question} className="group rounded-xl border border-line bg-bg p-5">
+                <details key={question} onToggle={() => requestAnimationFrame(() => ScrollTrigger.refresh())}
+                  className="group rounded-xl border border-line bg-bg p-5">
                   <summary className="cursor-pointer list-none font-head font-extrabold text-ink">
                     <span className="flex items-center justify-between gap-4">
                       {question}
@@ -453,11 +619,18 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-b border-line bg-accent text-white">
+        <section id="final-section" className="border-b border-line bg-accent text-white">
           <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 py-20 sm:px-6 lg:flex-row lg:items-center lg:px-8">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/70">Ready to practice?</p>
-              <h2 className="mt-3 max-w-2xl font-head text-4xl font-extrabold tracking-tight sm:text-5xl">Read the code. Find the bug. Prove the fix.</h2>
+              <h2 aria-label="Read the code. Find the bug. Prove the fix."
+                className="mt-3 max-w-2xl font-head text-4xl font-extrabold tracking-tight sm:text-5xl">
+                {"Read the code. Find the bug. Prove the fix.".split(" ").map((word, index) => (
+                  <span key={`${word}-${index}`} aria-hidden="true" className="final-word inline-block overflow-hidden">
+                    <span className="inline-block">{word}&nbsp;</span>
+                  </span>
+                ))}
+              </h2>
             </div>
             <Link href="/challenges" className="inline-flex items-center justify-center rounded-md bg-white px-5 py-3 font-semibold text-accent shadow-md hover:-translate-y-px">
               Start practicing
