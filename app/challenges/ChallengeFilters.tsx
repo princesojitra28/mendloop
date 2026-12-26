@@ -16,11 +16,11 @@ function SearchButton() {
 }
 
 export default function ChallengeFilters({ params, options }: { params: Params; options: Options }) {
-  const select = (name: keyof Params, label: string, values: string[]) => (
+  const select = (name: keyof Params, label: string, allLabel: string, values: string[]) => (
     <label className="grid min-w-0 gap-1">
       <span className="text-sm font-semibold text-ink">{label}</span>
       <select name={name} defaultValue={params[name] ?? ""} className="field w-full">
-        <option value="">All {label.toLowerCase()}</option>
+        <option value="">{allLabel}</option>
         {values.map((value) => <option key={value} value={value}>{value}</option>)}
       </select>
     </label>
@@ -33,9 +33,9 @@ export default function ChallengeFilters({ params, options }: { params: Params; 
           <span className="text-sm font-semibold text-ink">Search by title</span>
           <input name="q" type="search" placeholder="For example, Night Shift" defaultValue={params.q} className="field w-full" />
         </label>
-        {select("language", "Language", options.languages)}
-        {select("difficulty", "Difficulty", options.difficulties)}
-        {select("skill", "Skill", options.skills)}
+        {select("language", "Language", "All languages", options.languages)}
+        {select("difficulty", "Difficulty", "All difficulty levels", options.difficulties)}
+        {select("skill", "Skill", "All skills", options.skills)}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <SearchButton />

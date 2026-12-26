@@ -46,7 +46,7 @@ export default function TutorChat({ attemptId, save }: { attemptId: string; save
         {chat.error && <p role="alert" className="border-l-4 border-accent pl-2">{chat.error}</p>}
         <div ref={end} />
       </div>
-      <div className="grid gap-2 border-t border-line p-3">
+      <div className="shrink-0 grid gap-2 border-t border-line p-3">
         <textarea aria-label="Your question" value={question} maxLength={2000} rows={3} className="field resize-none"
           placeholder="Why does this test fail?" onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />

@@ -11,6 +11,20 @@ import { runChecks, runScratch, submitAttempt, type Report } from "./run";
 export type Files = Record<string, { content: string; locked: boolean }>;
 type Challenge = { title: string; description: string; context: string; issues: string; rules: string; time_limit_min: number };
 
+function ReadableList({ text }: { text: string }) {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  return (
+    <ul className="grid gap-2">
+      {lines.map((line, index) => (
+        <li key={index} className="flex gap-2">
+          <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+          <span>{line.replace(/^[-•]\s*/, "")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Workspace({ challenge: c, attemptId, initial, hints, secondsLeft }: { secondsLeft: number; hints: string[]; challenge: Challenge; attemptId: string; initial: Files }) {
   const [files, setFiles] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -117,19 +131,20 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
   const paths = Object.keys(files);
 
   return (
-    <div className="flex min-h-screen flex-col lg:h-screen"
+    <div className="flex min-h-0 flex-col lg:h-[calc(100dvh-3.5rem)]"
       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } }}>
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-panel px-4 py-2">
+      <header className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-panel px-3 py-1.5">
         <Link href="/challenges" className="underline" onClick={(e) => { if (dirty.length && !window.confirm("Leave without saving?")) e.preventDefault(); }}>Challenges</Link>
-        <h1 className="grow font-head text-xl">{c.title}</h1>
-        <span role="status" className="text-mute">{status}</span>
-        <span role="timer" className={left < 60 ? "font-semibold text-rose-500" : ""}>{over ? "Time is up" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
+        <h1 className="min-w-40 grow font-head text-lg">{c.title}</h1>
+        <span role="status" className="shrink-0 text-sm text-mute">{status}</span>
+        <span role="timer" className={`shrink-0 text-sm ${left < 60 ? "font-semibold text-rose-500" : ""}`}>{over ? "Time is up" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
         {over && <button onClick={async () => { await newAttempt(attemptId); window.location.reload(); }} className="btn">New attempt</button>}
-        <button onClick={async () => { if (await save()) setShowHistory(true); }} className="field">History</button>
-        <button onClick={save} disabled={!dirty.length} className="field disabled:opacity-50">Save</button>
-        {active.startsWith("scratch/") && <button disabled={running || over} onClick={() => start(() => runScratch(attemptId, active))} className="field disabled:opacity-50">Run file</button>}
-        <button disabled={running || over} onClick={() => start(() => runChecks(attemptId))} className="field disabled:opacity-50">Run Checks</button>
-        <button disabled={running || over} onClick={() => start(() => submitAttempt(attemptId))} className="btn disabled:opacity-50">Submit</button>
+        {over && <span className="shrink-0 text-sm font-semibold text-rose-700">New attempt is needed to Save, Run Checks or Submit.</span>}
+        <button onClick={async () => { if (await save()) setShowHistory(true); }} className="field shrink-0 py-1.5">History</button>
+        <button onClick={save} disabled={!dirty.length || over} className="field shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Save</button>
+        {active.startsWith("scratch/") && <button disabled={running || over} onClick={() => start(() => runScratch(attemptId, active))} className="field shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Run file</button>}
+        <button disabled={running || over} onClick={() => start(() => runChecks(attemptId))} className="field shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Run Checks</button>
+        <button disabled={running || over} onClick={() => start(() => submitAttempt(attemptId))} className="btn shrink-0 py-1.5 disabled:cursor-not-allowed disabled:opacity-50">Submit</button>
       </header>
       {showHistory && <History attemptId={attemptId} onClose={() => setShowHistory(false)} />}
       <div className="grid min-h-0 flex-1 lg:grid-cols-[18rem_1fr_17rem]">
@@ -137,7 +152,9 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
           {([["Description", c.description], ["Context", c.context], ["Reported issues", c.issues], ["Task and rules", c.rules]]).map(([h, body]) => (
             <section key={h} className="mb-5">
               <h2 className="font-head text-lg">{h}</h2>
-              <p className="whitespace-pre-line">{body || "Coming soon."}</p>
+              {h === "Reported issues" || h === "Task and rules"
+                ? body ? <ReadableList text={body} /> : <p>Coming soon.</p>
+                : <p className="whitespace-pre-line">{body || "Coming soon."}</p>}
             </section>
           ))}
           <h2 className="font-head text-lg">Hints</h2>
