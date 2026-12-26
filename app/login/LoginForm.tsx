@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { useFormStatus } from "react-dom";
 import { motionTiming } from "@/lib/motion";
@@ -56,11 +57,12 @@ function SubmitButtons({ message, loginButtonRef }: { message?: string; loginBut
           </motion.span>
         ) : "Log in"}
       </motion.button>
-      <motion.button name="intent" value="signup" disabled={pending}
-        whileHover={hover} whileTap={tap} transition={transition}
-        className="min-h-12 rounded-xl border border-[#c8d9e8] bg-[#eaf4fb] px-5 py-3 font-semibold text-[#17213a] shadow-sm hover:-translate-y-px hover:bg-[#dcecf7] disabled:cursor-not-allowed disabled:opacity-60">
-        {pending ? "Please wait..." : "Create account"}
-      </motion.button>
+      <motion.div whileHover={hover} whileTap={tap} transition={transition}>
+        <Link href="/signup"
+          className="flex min-h-12 items-center justify-center rounded-xl border border-[#c8d9e8] bg-[#eaf4fb] px-5 py-3 font-semibold text-[#17213a] shadow-sm hover:-translate-y-px hover:bg-[#dcecf7]">
+          Create account
+        </Link>
+      </motion.div>
     </>
   );
 }

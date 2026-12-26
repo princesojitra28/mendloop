@@ -6,12 +6,9 @@ import { safeRedirectPath } from "@/lib/safeRedirect";
 export async function authenticate(form: FormData) {
   const email = String(form.get("email"));
   const password = String(form.get("password"));
-  const signup = form.get("intent") === "signup";
   const next = safeRedirectPath(String(form.get("next") ?? ""));
   const db = await supabaseServer();
-  const { data, error } = signup
-    ? await db.auth.signUp({ email, password })
-    : await db.auth.signInWithPassword({ email, password });
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
   const nextParam = next ? `&next=${encodeURIComponent(next)}` : "";
   if (error) redirect(`/login?message=${encodeURIComponent(error.message)}${nextParam}`);
   if (!data.session) {

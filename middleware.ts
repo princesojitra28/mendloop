@@ -20,7 +20,7 @@ export async function middleware(req: NextRequest) {
   });
   const { data: { user } } = await db.auth.getUser();
   if (!user) {
-    if (req.nextUrl.pathname === "/login") return res;
+    if (req.nextUrl.pathname === "/login" || req.nextUrl.pathname === "/signup") return res;
     const login = new URL("/login", req.url);
     if (isAdminPath(req.nextUrl.pathname)) {
       const next = safeRedirectPath(`${req.nextUrl.pathname}${req.nextUrl.search}`);
