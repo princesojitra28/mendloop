@@ -12,6 +12,18 @@
   color-scheme: light;
 }
 body { @apply min-w-0 bg-bg font-body text-[17px] text-ink; }
+@media (min-width: 1024px) {
+  body:has(.workspace-route) {
+    display: flex;
+    height: 100dvh;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  body:has(.workspace-route) > .workspace-route {
+    flex: 1;
+    min-height: 0;
+  }
+}
 button, a, input, select, textarea {
   transition-property: color, background-color, border-color, box-shadow, transform;
   transition-duration: 200ms;

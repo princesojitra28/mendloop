@@ -140,17 +140,29 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
   onCollapse: () => void;
 }) {
   const [selected, setSelected] = useState(0);
+  const [wide, setWide] = useState(false);
   const testRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const panelRef = useRef<HTMLElement>(null);
+  const detailsRef = useRef<HTMLDivElement>(null);
   const rows = report.rows ?? [];
   const passed = rows.filter((row) => row.passed).length;
   const failed = rows.length - passed;
   const selectedRow = rows[selected];
   const status = running ? "Running" : report.error ? "Error" : "Completed";
+  const displayName = (name: string) => name.replace(/^\d+\.\s*/, "");
 
   useEffect(() => {
     const firstFailed = rows.findIndex((row) => !row.passed);
     setSelected(firstFailed >= 0 ? firstFailed : 0);
   }, [report.rows]);
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(([entry]) => setWide(entry.contentRect.width >= 600));
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
 
   const selectWithKeys = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
@@ -160,8 +172,13 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
     if (event.key === "ArrowUp") next = Math.max(0, index - 1);
     if (event.key === "Home") next = 0;
     if (event.key === "End") next = rows.length - 1;
-    setSelected(next);
+    selectTest(next);
     testRefs.current[next]?.focus();
+  };
+
+  const selectTest = (index: number) => {
+    setSelected(index);
+    if (detailsRef.current) detailsRef.current.scrollTop = 0;
   };
 
   const failureMessage = selectedRow?.error
@@ -169,7 +186,7 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
     : "The test did not provide a failure message.";
 
   return (
-    <section aria-live="polite" className="@container flex min-h-0 flex-col overflow-hidden border-t border-line bg-panel">
+    <section ref={panelRef} aria-live="polite" className="flex h-full min-h-0 flex-col overflow-hidden border-t border-line bg-panel">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
         <h2 className="font-head text-lg font-extrabold text-ink">Results</h2>
         <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
@@ -186,8 +203,10 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
           {resultsOpen ? "Collapse" : "Expand"}
         </button>
       </header>
-      <div className={`min-h-0 flex-1 ${resultsOpen ? "grid grid-cols-1 @md:grid-cols-[minmax(12rem,0.7fr)_minmax(0,1.3fr)]" : "hidden"}`}>
-        <div className="min-h-0 overflow-y-auto border-b border-line @md:border-b-0 @md:border-r">
+      <div className={`min-h-0 flex-1 overflow-hidden ${resultsOpen
+        ? wide ? "grid grid-cols-[minmax(12rem,38%)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]" : "overflow-y-auto"
+        : "hidden"}`}>
+        <div className={`${wide ? "h-full min-h-0 overflow-y-auto border-r border-line" : "h-auto border-b border-line"} pb-6`}>
           {rows.length === 0 ? (
             <p className="p-4 text-sm text-mute">{report.error ?? "Run checks to see test results."}</p>
           ) : (
@@ -195,12 +214,12 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
               {rows.map((row, index) => (
                 <button key={`${row.name}-${index}`} ref={(element) => { testRefs.current[index] = element; }}
                   type="button" role="option" aria-selected={selected === index}
-                  onClick={() => setSelected(index)} onKeyDown={(event) => selectWithKeys(event, index)}
-                  className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm ${
+                  onClick={() => selectTest(index)} onKeyDown={(event) => selectWithKeys(event, index)}
+                  className={`flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm ${
                     selected === index ? "bg-accent/10" : "hover:bg-bg"
                   }`}>
                   <span className="w-6 shrink-0 text-mute">{index + 1}</span>
-                  <span className="min-w-0 flex-1 truncate font-semibold text-ink">{row.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold text-ink">{displayName(row.name)}</span>
                   <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${
                     row.passed ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                       : "border-rose-200 bg-rose-50 text-rose-800"
@@ -210,17 +229,17 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
             </div>
           )}
         </div>
-        <div className="min-h-0 overflow-y-auto p-4">
+        <div ref={detailsRef} className={`${wide ? "h-full min-h-0 overflow-y-auto" : "h-auto"} p-4 pb-6`}>
           {!selectedRow ? (
             <p className="text-sm text-mute">Select a test to view details.</p>
           ) : selectedRow.passed ? (
             <div>
-              <h3 className="font-head text-lg font-extrabold text-ink">{selectedRow.name}</h3>
+              <h3 className="font-head text-lg font-extrabold text-ink">{displayName(selectedRow.name)}</h3>
               <p className="mt-2 text-sm text-emerald-800">This test passed.</p>
             </div>
           ) : (
             <div>
-              <h3 className="font-head text-lg font-extrabold text-ink">{selectedRow.name}</h3>
+              <h3 className="font-head text-lg font-extrabold text-ink">{displayName(selectedRow.name)}</h3>
               <p className="mt-2 text-sm text-rose-800">{failureMessage}</p>
               {(selectedRow.expected !== undefined || selectedRow.actual !== undefined) && (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -472,9 +491,9 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
   const outerGridColumns = `${outerColumns} ${layout.tutorOpen ? "5px" : "0px"} ${layout.tutorOpen ? `${layout.tutor}px` : "0px"}`;
 
   return (
-    <div className="flex min-h-0 flex-col lg:h-[calc(100dvh-3.5rem)]"
+    <div className="workspace-route flex min-h-0 flex-col"
       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } }}>
-      <header className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-panel px-3 py-1.5">
+      <header className="sticky top-0 z-20 flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-panel px-3 py-1.5">
         <Link href="/challenges" className="underline" onClick={(e) => { if (dirty.length && !window.confirm("Leave without saving?")) e.preventDefault(); }}>Challenges</Link>
         <h1 className="min-w-40 grow font-head text-lg">{c.title}</h1>
         <span role="status" className="shrink-0 text-sm text-mute">{status}</span>
@@ -499,7 +518,7 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
       {showHistory && <History attemptId={attemptId} onClose={() => setShowHistory(false)} />}
       <div className="grid min-h-0 flex-1 lg:grid"
         style={{ gridTemplateColumns: outerGridColumns, transition: "grid-template-columns 200ms ease" }}>
-        <aside className={`overflow-y-auto border-r border-line bg-bg p-4 pb-8 transition-opacity duration-200 ${
+        <aside className={`min-h-0 overflow-y-auto border-r border-line bg-bg p-4 pb-8 transition-opacity duration-200 ${
           layout.instructionsOpen ? "opacity-100" : "pointer-events-none overflow-hidden opacity-0"
         }`} style={{ gridColumn: 1 }}>
           <div className="grid gap-4">
@@ -519,7 +538,7 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
           style={{ gridColumn: 3, gridTemplateRows: `minmax(0,1fr) 5px ${layout.resultsOpen ? layout.results : 40}px` }}>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row lg:grid"
             style={{ gridRow: 1, gridTemplateColumns: `${layout.fileList}px 5px minmax(0,1fr)` }}>
-            <nav aria-label="Files" className="shrink-0 overflow-auto border-r border-line bg-panel py-2 sm:w-48 lg:w-auto">
+            <nav aria-label="Files" className="min-h-0 shrink-0 overflow-auto border-r border-line bg-panel py-2 sm:w-48 lg:w-auto">
               <ul>{paths.filter((p) => !p.startsWith("scratch/")).map(item)}</ul>
               <p className="mt-3 px-3 text-mute">scratch (not scored)</p>
               <ul className="pl-3">{paths.filter((p) => p.startsWith("scratch/")).map(item)}</ul>
@@ -543,7 +562,7 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
             </div>
           </div>
           {resizeHandle("results", "Resize results panel", "horizontal")}
-          <div style={{ gridRow: 3 }} className="min-h-0">
+          <div style={{ gridRow: 3 }} className="h-full min-h-0 overflow-hidden">
             <ResultsPanel report={report} running={running} onRunAgain={() => start(() => runChecks(attemptId))}
               resultsOpen={layout.resultsOpen}
               onCollapse={() => setLayout((current) => ({ ...current, resultsOpen: !current.resultsOpen }))} />
