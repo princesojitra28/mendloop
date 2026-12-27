@@ -16,12 +16,12 @@ type Submission = {
 
 export default async function Progress() {
   const db = await supabaseServer();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/login");
+  const { data: claimsData } = await db.auth.getClaims();
+  const userId = claimsData?.claims.sub;
+  if (!userId) redirect("/login");
 
   const { data: attemptData, error: attemptError } = await db.from("attempts")
-    .select("id,challenge_id,challenges(title)")
-    .eq("user_id", user.id);
+    .select("id,challenge_id,challenges(title)").eq("user_id", userId);
   const attempts = (attemptData ?? []) as unknown as Attempt[];
   const attemptIds = attempts.map((attempt) => attempt.id);
 

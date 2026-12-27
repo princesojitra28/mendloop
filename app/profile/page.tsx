@@ -5,12 +5,13 @@ import ProfileForm from "./ProfileForm";
 
 export default async function Profile() {
   const db = await supabaseServer();
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) redirect("/login");
+  const { data: claimsData } = await db.auth.getClaims();
+  const userId = claimsData?.claims.sub;
+  if (!userId) redirect("/login");
 
   const { data, error } = await db.from("profiles").select(
     "first_name,last_name,learning_purpose,skill_level,organization"
-  ).eq("id", user.id).maybeSingle();
+  ).eq("id", userId).maybeSingle();
   if (error) console.error("Could not load profile", { code: error.code, message: error.message });
 
   const initial = {
@@ -40,7 +41,7 @@ export default async function Profile() {
           </p>
         )}
         <div className="mt-7">
-          <ProfileForm email={user.email ?? ""} initial={initial} loadFailed={Boolean(error)} />
+          <ProfileForm email={claimsData?.claims.email ?? ""} initial={initial} loadFailed={Boolean(error)} />
         </div>
       </div>
     </main>
