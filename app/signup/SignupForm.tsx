@@ -5,14 +5,16 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useActionState, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useFormStatus } from "react-dom";
 import { motionTiming } from "@/lib/motion";
+import { isValidUsername, normalizeUsername } from "@/lib/username";
 import LoginSignature from "../login/LoginSignature";
-import { signup, type SignupState } from "./actions";
+import { checkUsernameAvailability, signup, type SignupState } from "./actions";
 
 const initialState: SignupState = {
   values: {
     firstName: "",
     lastName: "",
     email: "",
+    username: "",
     learningPurpose: "",
     skillLevel: "",
     organization: "",
@@ -34,10 +36,10 @@ function Spinner() {
   );
 }
 
-function SubmitButton() {
+function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending}
+    <button type="submit" disabled={pending || disabled}
       className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#17213a] px-5 py-3 font-semibold text-white shadow-sm hover:-translate-y-px hover:bg-[#0f1729] disabled:cursor-not-allowed disabled:opacity-60">
       {pending ? <><Spinner /> Creating account...</> : "Create account"}
     </button>
@@ -52,6 +54,8 @@ export default function SignupForm() {
   const [state, action] = useActionState(signup, initialState);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [username, setUsername] = useState(state.values.username);
+  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid" | "error">("idle");
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
   const reducedMotion = useReducedMotion();
@@ -67,6 +71,28 @@ export default function SignupForm() {
       confirmRef.current.setCustomValidity("");
     }
   }, [state.errors.email]);
+
+  useEffect(() => {
+    setUsername(state.values.username);
+  }, [state.values.username]);
+
+  useEffect(() => {
+    const normalized = normalizeUsername(username);
+    if (!normalized) {
+      setUsernameStatus("idle");
+      return;
+    }
+    if (!isValidUsername(normalized)) {
+      setUsernameStatus("invalid");
+      return;
+    }
+    setUsernameStatus("checking");
+    const timer = setTimeout(async () => {
+      const result = await checkUsernameAvailability(normalized);
+      setUsernameStatus(result.error ? "error" : result.available ? "available" : "taken");
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [username]);
 
   function matchPasswords(confirm: HTMLInputElement) {
     confirm.setCustomValidity(confirm.value === passwordRef.current?.value ? "" : "Passwords do not match.");
@@ -133,6 +159,29 @@ export default function SignupForm() {
                   <Error id="last-name-error" message={state.errors.lastName} />
                 </label>
               </div>
+
+              <label className="grid gap-2 text-sm font-semibold text-[#17213a]">
+                Username
+                <input name="username" required minLength={3} maxLength={20} autoComplete="username"
+                  value={username}
+                  onChange={(event) => setUsername(normalizeUsername(event.currentTarget.value))}
+                  aria-invalid={Boolean(state.errors.username) || usernameStatus === "taken" || usernameStatus === "invalid"}
+                  aria-describedby="username-status"
+                  className="field w-full rounded-xl py-3 font-normal" />
+                <span id="username-status" role="status" className={`text-sm font-normal ${
+                  usernameStatus === "available" ? "text-emerald-700"
+                    : usernameStatus === "taken" || usernameStatus === "invalid" || usernameStatus === "error" ? "text-rose-600"
+                      : "text-[#56617a]"
+                }`}>
+                  {state.errors.username
+                    ?? (usernameStatus === "checking" ? "Checking..."
+                      : usernameStatus === "available" ? "Available"
+                        : usernameStatus === "taken" ? "This username is taken."
+                          : usernameStatus === "invalid" ? "Use 3-20 lowercase letters, numbers or underscores, starting with a letter."
+                            : usernameStatus === "error" ? "Could not check username. Try again."
+                              : "3-20 characters: letters, numbers or underscores.")}
+                </span>
+              </label>
 
               <label className="grid gap-2 text-sm font-semibold text-[#17213a]">
                 Email
@@ -230,7 +279,7 @@ export default function SignupForm() {
                 <Error id="organization-error" message={state.errors.organization} />
               </label>
 
-              <SubmitButton />
+              <SubmitButton disabled={usernameStatus === "checking" || usernameStatus === "taken" || usernameStatus === "invalid"} />
             </form>
           </motion.section>
         </div>

@@ -6,6 +6,7 @@ const isAdminPath = (path: string) => path === "/admin" || path.startsWith("/adm
 
 export async function middleware(req: NextRequest) {
   if (req.nextUrl.pathname === "/") return NextResponse.next();
+  req.headers.set("x-mendloop-path", req.nextUrl.pathname);
 
   let res = NextResponse.next({ request: req });
   const db = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
@@ -20,7 +21,9 @@ export async function middleware(req: NextRequest) {
   });
   const { data: { user } } = await db.auth.getUser();
   if (!user) {
-    if (req.nextUrl.pathname === "/login" || req.nextUrl.pathname === "/signup") return res;
+    if (req.nextUrl.pathname === "/login" || req.nextUrl.pathname === "/signup") {
+      return res;
+    }
     const login = new URL("/login", req.url);
     if (isAdminPath(req.nextUrl.pathname)) {
       const next = safeRedirectPath(`${req.nextUrl.pathname}${req.nextUrl.search}`);

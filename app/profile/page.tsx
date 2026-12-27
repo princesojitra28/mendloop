@@ -3,14 +3,15 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase";
 import ProfileForm from "./ProfileForm";
 
-export default async function Profile() {
+export default async function Profile({ searchParams }: { searchParams: Promise<{ username?: string }> }) {
+  const params = await searchParams;
   const db = await supabaseServer();
   const { data: claimsData } = await db.auth.getClaims();
   const userId = claimsData?.claims.sub;
   if (!userId) redirect("/login");
 
   const { data, error } = await db.from("profiles").select(
-    "first_name,last_name,learning_purpose,skill_level,organization"
+    "first_name,last_name,learning_purpose,skill_level,organization,username,username_changed_at,discoverable"
   ).eq("id", userId).maybeSingle();
   if (error) console.error("Could not load profile", { code: error.code, message: error.message });
 
@@ -20,6 +21,8 @@ export default async function Profile() {
     learningPurpose: data?.learning_purpose ?? "",
     skillLevel: data?.skill_level ?? "",
     organization: data?.organization ?? "",
+    username: data?.username ?? "",
+    discoverable: data?.discoverable ?? false,
   };
 
   return (
@@ -41,7 +44,10 @@ export default async function Profile() {
           </p>
         )}
         <div className="mt-7">
-          <ProfileForm email={claimsData?.claims.email ?? ""} initial={initial} loadFailed={Boolean(error)} />
+          <ProfileForm email={claimsData?.claims.email ?? ""}
+            initial={initial} loadFailed={Boolean(error)}
+            usernameChangedAt={data?.username_changed_at ?? null}
+            usernameRequired={params.username === "required"} />
         </div>
       </div>
     </main>
