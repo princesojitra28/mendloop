@@ -8,7 +8,9 @@ export async function authenticate(form: FormData) {
   const password = String(form.get("password"));
   const next = safeRedirectPath(String(form.get("next") ?? ""));
   const db = await supabaseServer();
+  const started = Date.now();
   const { data, error } = await db.auth.signInWithPassword({ email, password });
+  console.info(`[perf] login.signInWithPassword ${Date.now() - started}ms`);
   const nextParam = next ? `&next=${encodeURIComponent(next)}` : "";
   if (error) redirect(`/login?message=${encodeURIComponent(error.message)}${nextParam}`);
   if (!data.session) {

@@ -503,9 +503,9 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
   return (
     <div className="workspace-route flex min-h-0 flex-col"
       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } }}>
-      <header className="sticky top-0 z-20 flex shrink-0 items-center gap-2 overflow-x-auto border-b border-white/70 bg-white/90 px-3 py-1.5 backdrop-blur-xl" style={{ boxShadow: "var(--signed-shadow-header)" }}>
-        <Link href="/challenges" className="text-sm font-semibold text-[var(--signed-accent)] hover:underline" onClick={(e) => { if (dirty.length && !window.confirm("Leave without saving?")) e.preventDefault(); }}>Challenges</Link>
-        <h1 className="min-w-40 grow font-head text-lg">{c.title}</h1>
+      <header className="sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-white/70 bg-white/90 px-3 py-1.5 backdrop-blur-xl lg:flex-nowrap lg:overflow-x-auto" style={{ boxShadow: "var(--signed-shadow-header)" }}>
+        <Link prefetch={false} href="/challenges" className="text-sm font-semibold text-[var(--signed-accent)] hover:underline" onClick={(e) => { if (dirty.length && !window.confirm("Leave without saving?")) e.preventDefault(); }}>Challenges</Link>
+        <h1 className="min-w-0 grow truncate font-head text-lg lg:min-w-40">{c.title}</h1>
         <span role="status" className="shrink-0 text-sm text-mute">{status}</span>
         <span role="timer" className={`shrink-0 rounded-full border border-[#d6e2ec] bg-[#f4f9fc] px-2.5 py-1 text-xs font-semibold ${left < 60 ? "text-rose-600" : "text-[var(--signed-ink)]"}`}>{over ? "Time is up" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
         {over && <button onClick={async () => { await newAttempt(attemptId); window.location.reload(); }} className="btn">New attempt</button>}
@@ -531,11 +531,11 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
         <button disabled={running || over} onClick={() => start(() => submitAttempt(attemptId))} className="signed-primary shrink-0 px-3 py-1.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50">Submit</button>
       </header>
       {showHistory && <History attemptId={attemptId} onClose={() => setShowHistory(false)} />}
-      <div className="grid min-h-0 flex-1 lg:grid"
-        style={{ gridTemplateColumns: outerGridColumns, transition: "grid-template-columns 200ms ease" }}>
-        <aside className={`min-h-0 overflow-y-auto border-r border-[#d6e2ec] bg-[#f4f9fc] p-3 pb-8 transition-opacity duration-200 ${
-          layout.instructionsOpen ? "opacity-100" : "pointer-events-none overflow-hidden opacity-0"
-        }`} style={{ gridColumn: 1 }}>
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:[grid-template-columns:var(--ws-cols)]"
+        style={{ "--ws-cols": outerGridColumns, transition: "grid-template-columns 200ms ease" } as React.CSSProperties}>
+        <aside className={`min-h-0 overflow-y-auto border-b border-[#d6e2ec] bg-[#f4f9fc] p-3 pb-8 transition-opacity duration-200 lg:border-b-0 lg:border-r lg:[grid-column:1] ${
+          layout.instructionsOpen ? "block opacity-100" : "hidden lg:pointer-events-none lg:block lg:overflow-hidden lg:opacity-0"
+        }`}>
           <div className="grid gap-4">
             <InstructionCard title="Description" text={c.description || "Coming soon."} />
             <InstructionCard title="Context" text={c.context || "Coming soon."} />
@@ -549,11 +549,11 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
           ))}
         </aside>
         {resizeHandle("instructions", "Resize instructions panel", "vertical", !layout.instructionsOpen)}
-        <main ref={centerRef} className="flex min-h-0 min-w-0 flex-col lg:grid"
-          style={{ gridColumn: 3, gridTemplateRows: `minmax(0,1fr) 5px ${layout.resultsOpen ? layout.results : 40}px` }}>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row lg:grid"
-            style={{ gridRow: 1, gridTemplateColumns: `${layout.fileList}px 5px minmax(0,1fr)` }}>
-            <nav aria-label="Files" className="min-h-0 shrink-0 overflow-auto border-r border-[#34405e] bg-[#10182c] py-2 text-slate-300 sm:w-48 lg:w-auto">
+        <main ref={centerRef} className="flex min-h-0 min-w-0 flex-col lg:grid lg:[grid-column:3] lg:[grid-template-rows:var(--ws-rows)]"
+          style={{ "--ws-rows": `minmax(0,1fr) 5px ${layout.resultsOpen ? layout.results : 40}px` } as React.CSSProperties}>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row lg:grid lg:[grid-row:1] lg:[grid-template-columns:var(--ws-files)]"
+            style={{ "--ws-files": `${layout.fileList}px 5px minmax(0,1fr)` } as React.CSSProperties}>
+            <nav aria-label="Files" className="min-h-0 shrink-0 overflow-auto border-b border-[#34405e] bg-[#10182c] py-2 text-slate-300 sm:w-48 sm:border-b-0 sm:border-r lg:w-auto">
               <ul>{paths.filter((p) => !p.startsWith("scratch/")).map(item)}</ul>
               <p className="mt-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">scratch (not scored)</p>
               <ul className="pl-3">{paths.filter((p) => p.startsWith("scratch/")).map(item)}</ul>
@@ -577,16 +577,16 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
             </div>
           </div>
           {resizeHandle("results", "Resize results panel", "horizontal")}
-          <div style={{ gridRow: 3 }} className="h-full min-h-0 overflow-hidden">
+          <div className="min-h-0 overflow-hidden lg:h-full lg:[grid-row:3]">
             <ResultsPanel report={report} running={running} onRunAgain={() => start(() => runChecks(attemptId))}
               resultsOpen={layout.resultsOpen}
               onCollapse={() => setLayout((current) => ({ ...current, resultsOpen: !current.resultsOpen }))} />
           </div>
         </main>
         {resizeHandle("tutor", "Resize AI tutor panel", "vertical", !layout.tutorOpen)}
-        <div className={`h-full overflow-hidden transition-[opacity,transform] duration-200 ${
-          layout.tutorOpen ? "opacity-100" : "pointer-events-none opacity-0"
-        }`} style={{ gridColumn: 5, transform: layout.tutorOpen ? "translateX(0)" : "translateX(12px)" }}>
+        <div className={`min-h-[420px] overflow-hidden border-t border-[#d6e2ec] transition-[opacity,transform] duration-200 lg:h-full lg:min-h-0 lg:border-t-0 lg:[grid-column:5] ${
+          layout.tutorOpen ? "block opacity-100" : "hidden lg:pointer-events-none lg:block lg:opacity-0"
+        }`} style={{ transform: layout.tutorOpen ? "translateX(0)" : "translateX(12px)" }}>
           <TutorChat attemptId={attemptId} save={save} />
         </div>
       </div>

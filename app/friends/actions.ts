@@ -28,7 +28,9 @@ function errorMessage(error: { message?: string } | null) {
 
 export async function getFriendsSnapshot(): Promise<FriendsSnapshot | null> {
   const db = await supabaseServer();
+  const t0 = Date.now();
   const { data, error } = await db.rpc("get_friends_snapshot");
+  console.info(`[perf] friendsAction.get_friends_snapshot ${Date.now() - t0}ms`);
   if (error) return null;
   return data as FriendsSnapshot;
 }
@@ -36,14 +38,18 @@ export async function getFriendsSnapshot(): Promise<FriendsSnapshot | null> {
 export async function searchFriends(prefix: string): Promise<{ data?: SearchResult[]; error?: string }> {
   if (prefix.trim().length < 2) return { data: [] };
   const db = await supabaseServer();
+  const t0 = Date.now();
   const { data, error } = await db.rpc("search_friends", { p_prefix: prefix });
+  console.info(`[perf] friendsAction.search_friends ${Date.now() - t0}ms`);
   if (error) return { error: errorMessage(error) };
   return { data: (data ?? []) as SearchResult[] };
 }
 
 async function friendAction(functionName: string, username: string) {
   const db = await supabaseServer();
+  const t0 = Date.now();
   const { error } = await db.rpc(functionName, { p_username: username });
+  console.info(`[perf] friendsAction.${functionName} ${Date.now() - t0}ms`);
   if (error) return { error: errorMessage(error) };
   revalidatePath("/friends");
   return {};

@@ -15,7 +15,7 @@ export default async function Admin() {
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8a5600]">Challenge management</p>
           <h1 className="mt-1 font-head text-3xl font-extrabold text-[#172033]">Challenges</h1>
         </div>
-        <Link href="/admin/new" className="admin-primary inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold">Add challenge</Link>
+        <Link prefetch={false} href="/admin/new" className="admin-primary inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold">Add challenge</Link>
       </div>
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         {[
@@ -34,7 +34,7 @@ export default async function Admin() {
         <section className="admin-panel mt-6 px-5 py-10 text-center">
           <h2 className="font-head text-xl font-extrabold text-[#172033]">No challenges yet</h2>
           <p className="mt-2 text-sm text-[#56617a]">Add the first challenge to start building the practice list.</p>
-          <Link href="/admin/new" className="admin-primary mt-5 inline-flex px-4 py-2.5 text-sm font-semibold">Add challenge</Link>
+          <Link prefetch={false} href="/admin/new" className="admin-primary mt-5 inline-flex px-4 py-2.5 text-sm font-semibold">Add challenge</Link>
         </section>
       ) : (
         <>
@@ -61,7 +61,7 @@ export default async function Admin() {
                       }`}>{c.published ? "Published" : "Draft"}</span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Link href={`/admin/${c.id}`} className="admin-outline inline-flex px-3 py-1.5 text-sm font-semibold">Edit</Link>
+                      <Link prefetch={false} href={`/admin/${c.id}`} className="admin-outline inline-flex px-3 py-1.5 text-sm font-semibold">Edit</Link>
                     </td>
                   </tr>
                 ))}
@@ -78,7 +78,7 @@ export default async function Admin() {
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-[#56617a]">{c.language} · <span className="capitalize">{c.difficulty}</span></p>
-                <Link href={`/admin/${c.id}`} className="admin-outline mt-4 inline-flex px-3 py-1.5 text-sm font-semibold">Edit</Link>
+                <Link prefetch={false} href={`/admin/${c.id}`} className="admin-outline mt-4 inline-flex px-3 py-1.5 text-sm font-semibold">Edit</Link>
               </li>
             ))}
           </ul>
