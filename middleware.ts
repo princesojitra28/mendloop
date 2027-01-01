@@ -21,7 +21,11 @@ export async function middleware(req: NextRequest) {
   });
   const { data: { user } } = await db.auth.getUser();
   if (!user) {
-    if (req.nextUrl.pathname === "/login" || req.nextUrl.pathname === "/signup") {
+    if (
+      req.nextUrl.pathname === "/login" ||
+      req.nextUrl.pathname === "/signup" ||
+      req.nextUrl.pathname === "/auth/confirmed"
+    ) {
       return res;
     }
     const login = new URL("/login", req.url);
