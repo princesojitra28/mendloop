@@ -18,3 +18,7 @@ services:
         sync: false
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
+      - key: RUNNER_MODE
+        value: onlinecompiler
+      - key: ONLINECOMPILER_API_KEY
+        sync: false
