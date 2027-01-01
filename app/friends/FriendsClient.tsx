@@ -34,20 +34,22 @@ function FriendCard({ friend, actions }: {
   actions: React.ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-[#d6e2ec] bg-white p-4">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--signed-accent)] font-head font-extrabold text-white">
-        {initials(friend)}
-      </span>
-      <div className="min-w-0 flex-1">
-        <Link href={`/u/${friend.username}`} className="block truncate font-head font-extrabold text-[var(--signed-ink)] hover:underline">
-          {fullName(friend)}
-        </Link>
-        <p className="truncate text-sm font-semibold text-[var(--signed-accent)]">@{friend.username}</p>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--signed-muted)]">
-          {friend.skill_level ?? "Skill level not set"}
-        </p>
+    <li className="flex flex-col gap-3 rounded-xl border border-[#d6e2ec] bg-white p-4 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--signed-accent)] font-head font-extrabold text-white">
+          {initials(friend)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <Link prefetch={false} href={`/u/${friend.username}`} className="block truncate font-head font-extrabold text-[var(--signed-ink)] hover:underline">
+            {fullName(friend)}
+          </Link>
+          <p className="truncate text-sm font-semibold text-[var(--signed-accent)]">@{friend.username}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--signed-muted)]">
+            {friend.skill_level ?? "Skill level not set"}
+          </p>
+        </div>
       </div>
-      <div className="flex shrink-0 flex-wrap justify-end gap-2">{actions}</div>
+      <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">{actions}</div>
     </li>
   );
 }

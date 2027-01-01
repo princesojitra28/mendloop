@@ -59,7 +59,7 @@ export default async function Challenges({ searchParams }: { searchParams: Promi
         <section className="mt-6 rounded-lg border border-line bg-panel px-5 py-10 text-center shadow-sm">
           <h2 className="font-head text-2xl font-extrabold">No challenges match</h2>
           <p className="mt-2 text-mute">Try a different search or clear your filters to see every challenge.</p>
-          <Link href="/challenges" className="btn mt-5">Clear filters</Link>
+          <Link prefetch={false} href="/challenges" className="btn mt-5">Clear filters</Link>
         </section>
       )}
       {!error && shown.length > 0 && (
@@ -91,7 +91,7 @@ export default async function Challenges({ searchParams }: { searchParams: Promi
                         <span key={skill} className="rounded-md border border-line bg-bg px-2.5 py-1 text-sm text-ink">{skill}</span>
                       ))}
                     </div>
-                    <Link href={`/challenges/${c.slug}`} className="signed-primary mt-5 inline-flex min-h-10 items-center justify-center self-start px-4 py-2 text-sm font-semibold">Start challenge</Link>
+                    <Link prefetch={false} href={`/challenges/${c.slug}`} className="signed-primary mt-5 inline-flex min-h-10 items-center justify-center self-start px-4 py-2 text-sm font-semibold">Start challenge</Link>
                   </article>
                   </ChallengeCardMotion>
                 </li>

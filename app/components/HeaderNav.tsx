@@ -102,25 +102,25 @@ function ProfileMenu({ isAdmin, email, profile, logoutAction, adminRoute }: {
             </div>
           </div>
           <div role="presentation" className="mt-4 grid grid-cols-3 gap-2">
-            <Link role="menuitem" href="/submissions" onClick={() => setOpen(false)} className={tileClass}>
+            <Link prefetch={false} role="menuitem" href="/submissions" onClick={() => setOpen(false)} className={tileClass}>
               <MenuIcon name="submissions" /><span className="text-xs font-semibold">Submissions</span>
             </Link>
-            <Link role="menuitem" href="/progress" onClick={() => setOpen(false)} className={tileClass}>
+            <Link prefetch={false} role="menuitem" href="/progress" onClick={() => setOpen(false)} className={tileClass}>
               <MenuIcon name="progress" /><span className="text-xs font-semibold">Progress</span>
             </Link>
-            <Link role="menuitem" href="/challenges" onClick={() => setOpen(false)} className={tileClass}>
+            <Link prefetch={false} role="menuitem" href="/challenges" onClick={() => setOpen(false)} className={tileClass}>
               <MenuIcon name="challenges" /><span className="text-xs font-semibold">Challenges</span>
             </Link>
           </div>
           <div role="presentation" className="mt-3 border-t border-[#d6e2ec] pt-3">
-            <Link role="menuitem" href="/profile" onClick={() => setOpen(false)} className={listClass}>
+            <Link prefetch={false} role="menuitem" href="/profile" onClick={() => setOpen(false)} className={listClass}>
               <MenuIcon name="edit" /> Edit profile
             </Link>
-            <Link role="menuitem" href="/friends" onClick={() => setOpen(false)} className={listClass}>
+            <Link prefetch={false} role="menuitem" href="/friends" onClick={() => setOpen(false)} className={listClass}>
               <MenuIcon name="friends" /> Find friends
             </Link>
             {isAdmin && (
-              <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className={listClass}>
+              <Link prefetch={false} role="menuitem" href="/admin" onClick={() => setOpen(false)} className={listClass}>
                 <MenuIcon name="admin" /> Admin panel
               </Link>
             )}
@@ -138,8 +138,8 @@ function NavLink({ href, active, children, compact, adminRoute }: {
   href: string; active: boolean; children: React.ReactNode; compact: boolean; adminRoute: boolean;
 }) {
   return (
-    <Link href={href} aria-current={active ? "page" : undefined}
-      className={`signed-control px-3 py-2 font-semibold ${compact ? "text-sm" : "text-sm"} ${
+    <Link prefetch={false} href={href} aria-current={active ? "page" : undefined}
+      className={`signed-control px-2.5 py-1.5 font-semibold sm:px-3 sm:py-2 ${compact ? "text-sm" : "text-sm"} ${
         adminRoute
           ? active ? "bg-[#f5b544] text-[#172033]" : "text-slate-200 hover:bg-slate-700 hover:text-white"
           : active ? "bg-[#dcecf7] text-[var(--signed-accent)]" : "text-[var(--signed-ink)] hover:bg-[#eaf4fb] hover:text-[var(--signed-accent)]"
@@ -168,9 +168,9 @@ export default function HeaderNav({ isAdmin, isLoggedIn, email, profile, logoutA
   return (
     <header className={`sticky top-0 border-b backdrop-blur-xl ${adminRoute ? "border-slate-700 bg-[#253247]/95" : "border-white/70 bg-white/80"}`}
       style={{ boxShadow: "var(--signed-shadow-header)", zIndex: "var(--signed-header-z)" }}>
-      <div className={`mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 ${workspace ? "py-2" : "py-3"} sm:px-6`}>
-        <Link href="/challenges" aria-label="Mendloop challenges"
-          className={`mr-auto inline-flex items-center gap-2 font-head font-extrabold ${adminRoute ? "text-white" : "text-[var(--signed-ink)]"} ${workspace ? "text-lg" : "text-xl"}`}>
+      <div className={`mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 ${workspace ? "py-2" : "py-2.5 sm:py-3"} sm:px-6`}>
+        <Link prefetch={false} href="/challenges" aria-label="Mendloop challenges"
+          className={`order-1 mr-auto inline-flex items-center gap-2 font-head font-extrabold ${adminRoute ? "text-white" : "text-[var(--signed-ink)]"} ${workspace ? "text-lg" : "text-xl"}`}>
           <span aria-hidden="true" className={`grid size-8 place-items-center rounded-lg ${adminRoute ? "bg-[#f5b544] text-[#172033]" : "bg-[var(--signed-accent)] text-white"}`}>
             <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth="2">
               <path d="M8 6H5a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h3" />
@@ -183,13 +183,15 @@ export default function HeaderNav({ isAdmin, isLoggedIn, email, profile, logoutA
         </Link>
         {isLoggedIn && (
           <>
-            <nav aria-label="Primary" className="flex flex-wrap items-center gap-1">
+            <nav aria-label="Primary" className="order-3 flex w-full items-center gap-1 overflow-x-auto sm:order-2 sm:w-auto sm:overflow-visible">
               <NavLink href="/challenges" active={challenges} compact={workspace} adminRoute={adminRoute}>Challenges</NavLink>
               <NavLink href="/submissions" active={submissions} compact={workspace} adminRoute={adminRoute}>Submissions</NavLink>
               {isAdmin && <NavLink href="/admin" active={admin} compact={workspace} adminRoute={adminRoute}>Admin</NavLink>}
             </nav>
-            <ProfileMenu isAdmin={isAdmin} email={email} profile={profile}
-              logoutAction={logoutAction} adminRoute={adminRoute} />
+            <div className="order-2 sm:order-3">
+              <ProfileMenu isAdmin={isAdmin} email={email} profile={profile}
+                logoutAction={logoutAction} adminRoute={adminRoute} />
+            </div>
           </>
         )}
       </div>
