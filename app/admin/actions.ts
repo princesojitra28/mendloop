@@ -1,4 +1,5 @@
 "use server";
+import { revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminDb } from "./gate";
 
@@ -20,5 +21,6 @@ export async function save(id: string, form: FormData) {
   };
   const { data, error } = await db.rpc("save_challenge", { p: payload });
   if (error) redirect(`/admin/${id}?message=${encodeURIComponent(error.message)}`);
+  revalidateTag("challenges");
   redirect(`/admin/${data}?message=Saved`);
 }

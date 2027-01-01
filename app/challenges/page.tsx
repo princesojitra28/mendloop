@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { supabaseServer } from "@/lib/supabase";
+import { unstable_cache } from "next/cache";
+import { supabaseAdmin } from "@/lib/admin";
 import ChallengeFilters from "./ChallengeFilters";
 import ChallengeCardMotion from "./ChallengeCardMotion";
 import ChallengeGridMotion from "./ChallengeGridMotion";
@@ -22,12 +23,20 @@ function LanguageIcon({ language }: { language: string }) {
   );
 }
 
+const getPublishedChallenges = unstable_cache(
+  async () => {
+    const db = supabaseAdmin();
+    const { data, error } = await db.from("challenges")
+      .select("slug,title,difficulty,language,time_limit_min,skills").eq("published", true).order("created_at");
+    return { data: (data ?? []) as Card[], error: error ? { message: error.message } : null };
+  },
+  ["published-challenges"],
+  { revalidate: 60, tags: ["challenges"] },
+);
+
 export default async function Challenges({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
-  const db = await supabaseServer();
-  const { data, error } = await db.from("challenges")
-    .select("slug,title,difficulty,language,time_limit_min,skills").eq("published", true).order("created_at");
-  const all = (data ?? []) as Card[];
+  const { data: all, error } = await getPublishedChallenges();
   const uniq = (xs: string[]) => [...new Set(xs)].sort();
   const shown = all.filter((c) =>
     (!p.q || c.title.toLowerCase().includes(p.q.toLowerCase())) &&
