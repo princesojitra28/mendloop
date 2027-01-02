@@ -203,7 +203,7 @@ function StoryEditor({ phase, lineRef }: { phase: number; lineRef: RefObject<HTM
           <span className="size-2.5 rounded-full bg-[#ffd166]" />
           <span className="size-2.5 rounded-full bg-[#64d8a3]" />
         </div>
-        <span className="font-mono text-xs text-slate-400">total.js</span>
+          <span className="font-mono text-xs text-slate-400">cart.js</span>
         <span className="rounded-full border border-white/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{labels[phase]}</span>
       </div>
       <div className="grid min-w-0 gap-0 sm:grid-cols-[1fr_150px]">
@@ -450,7 +450,7 @@ export default function LandingPage() {
     ["Build debugging skill", "Practice noticing suspicious assumptions, broken paths, and the evidence tests reveal."],
     ["Read unfamiliar code", "Work through code written by someone else instead of relying on a familiar codebase."],
     ["Prepare for interviews", "Rehearse the reading and reasoning that debugging questions often require."],
-    ["Think in real projects", "Use tests and the surrounding context to make a careful, verifiable change."],
+    ["Practice for real projects", "Use tests and the surrounding context to make a careful, verifiable change."],
   ];
   const steps = [
     ["Pick a challenge", "Choose a challenge and open the code workspace."],
@@ -489,15 +489,12 @@ export default function LandingPage() {
             backgroundSize: "24px 24px",
           }}
           className="relative overflow-hidden border-b border-line">
-          <span aria-hidden="true" data-speed="-12" className="gsap-parallax pointer-events-none absolute left-[8%] top-[18%] font-mono text-5xl font-bold text-accent/10">{`{ }`}</span>
-          <span aria-hidden="true" data-speed="18" className="gsap-parallax pointer-events-none absolute right-[7%] top-[32%] font-mono text-6xl font-bold text-accent/10">{`=>`}</span>
-          <span aria-hidden="true" data-speed="-24" className="gsap-parallax pointer-events-none absolute bottom-[14%] left-[42%] font-mono text-4xl font-bold text-accent/10">{`;`}</span>
-          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.82fr_1.18fr] lg:px-8 lg:py-20">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[0.92fr_1.08fr] lg:px-8 lg:py-20">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent">Code comprehension practice</p>
-              <h1 className="mt-4 font-head text-[clamp(2.55rem,5vw,4.6rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-ink">
-                <span className="hero-line block overflow-hidden"><span className="block">Read the code.</span></span>
-                <span className="hero-line block overflow-hidden"><span className="block">Find the bug.</span></span>
+              <h1 className="mt-4 font-head text-[clamp(2.25rem,4.2vw,3.9rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink">
+                <span className="hero-line block overflow-hidden"><span className="block">Read the code.{" "}</span></span>
+                <span className="hero-line block overflow-hidden"><span className="block">Find the bug.{" "}</span></span>
                 <span className="hero-line block overflow-hidden"><span className="block text-mute">Prove the fix.</span></span>
               </h1>
               <p className="mt-5 max-w-xl text-base leading-7 text-mute sm:text-lg">
@@ -511,27 +508,9 @@ export default function LandingPage() {
                   See how it works
                 </Link>
               </div>
+              <p className="mt-3 text-sm text-mute">Free account required to start a challenge.</p>
             </div>
             <HeroVisual editorRef={heroEditorRef} />
-          </div>
-        </section>
-
-        <section className="border-b border-line">
-          <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
-            <Reveal>
-              <SectionHeading eyebrow="How it helps" title="Practice the parts of debugging that matter." />
-            </Reveal>
-            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {helps.map(([title, text], index) => (
-                <Reveal key={title} delay={index * 0.08}>
-                  <article className="h-full rounded-xl border border-line bg-panel p-6 shadow-sm">
-                    <span className="grid size-10 place-items-center rounded-lg bg-accent/10 font-head font-extrabold text-accent">{index + 1}</span>
-                    <h3 className="mt-6 font-head text-xl font-extrabold text-ink">{title}</h3>
-                    <p className="mt-3 leading-7 text-mute">{text}</p>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
           </div>
         </section>
 
@@ -542,23 +521,59 @@ export default function LandingPage() {
               <SectionHeading eyebrow="What is it · How it works" title="A practice space for reading code."
                 description="Mendloop helps people practice reading unfamiliar code, finding bugs, and proving their fixes with tests." />
             </Reveal>
-            <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)]">
-              <div ref={storyEditorRef}
-                className="h-fit self-start lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-64px)] lg:items-center">
-                <StoryEditor phase={storyPhase} lineRef={storyLineRef} />
+            <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)]">
+              <div ref={storyEditorRef} className="lg:sticky lg:top-20">
+                <figure className="w-full overflow-hidden rounded-2xl border border-line bg-[#10182c] shadow-[0_24px_70px_rgba(23,33,58,.18)]">
+                  <a
+                    href="/workspace-preview.jpg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block cursor-zoom-in"
+                    aria-label="Open full-size Mendloop workspace screenshot"
+                  >
+                    <img
+                      src="/workspace-preview.jpg"
+                      alt="Mendloop coding workspace showing multi-file sidebar, waitingList.js editor, test results, and AI tutor panel"
+                      className="block h-auto w-full"
+                      loading="lazy"
+                    />
+                  </a>
+                  <figcaption className="border-t border-white/10 px-4 py-2 text-center text-xs text-slate-400">
+                    Click screenshot to view full size
+                  </figcaption>
+                </figure>
               </div>
-              <div ref={storyStepsRef} className="grid gap-6">
+              <div ref={storyStepsRef} className="grid gap-4">
                 {steps.map(([title, text], index) => (
                   <article key={title} data-story-step={index}
-                    className="flex min-h-0 items-center rounded-xl border border-line bg-bg p-6 lg:min-h-[260px]">
-                    <div>
-                      <span className="font-head text-4xl font-extrabold text-accent/15">{index + 1}</span>
-                      <h3 className="mt-4 font-head text-2xl font-extrabold text-ink">{title}</h3>
-                      <p className="mt-3 max-w-sm leading-7 text-mute">{text}</p>
+                    className="rounded-xl border border-line bg-bg p-5">
+                    <div className="flex items-center gap-3">
+                      <span className="font-head text-2xl font-extrabold text-accent/40">{index + 1}</span>
+                      <h3 className="font-head text-xl font-extrabold text-ink">{title}</h3>
                     </div>
+                    <p className="mt-2 leading-6 text-mute">{text}</p>
                   </article>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-b border-line">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+            <Reveal>
+              <SectionHeading eyebrow="How it helps" title="Practice the parts of debugging that matter." />
+            </Reveal>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {helps.map(([title, text], index) => (
+                <Reveal key={title} delay={index * 0.08}>
+                  <article className="h-full rounded-xl border border-line bg-panel p-6 shadow-sm">
+                    <span className="grid size-10 place-items-center rounded-lg bg-accent/10 font-head font-extrabold text-accent">{index + 1}</span>
+                    <h3 className="mt-6 font-head text-xl font-extrabold text-ink">{title}</h3>
+                    <p className="mt-3 leading-7 text-mute">{text}</p>
+                  </article>
+                </Reveal>
+              ))}
             </div>
           </div>
         </section>
@@ -646,6 +661,7 @@ export default function LandingPage() {
             <Link href="#what-is-it" className="text-mute hover:text-accent">What is it</Link>
             <Link href="#how-it-works" className="text-mute hover:text-accent">How it works</Link>
             <Link href="#features" className="text-mute hover:text-accent">Features</Link>
+            <Link prefetch={false} href="/privacy" className="text-mute hover:text-accent">Privacy</Link>
             <Link href="#contact" className="text-mute hover:text-accent">Contact</Link>
           </div>
           <p className="text-sm text-mute">Practice reading, debugging, and proving.</p>

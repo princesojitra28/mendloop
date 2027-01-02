@@ -24,6 +24,7 @@ export async function middleware(req: NextRequest) {
     if (
       req.nextUrl.pathname === "/login" ||
       req.nextUrl.pathname === "/signup" ||
+      req.nextUrl.pathname === "/privacy" ||
       req.nextUrl.pathname === "/forgot-password" ||
       req.nextUrl.pathname === "/reset-password" ||
       req.nextUrl.pathname === "/auth/callback" ||
