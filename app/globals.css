@@ -180,3 +180,81 @@ button, a, input, select, textarea {
     background: #0f1729;
   }
 }
+
+.mendloop-diamond-stage {
+  display: grid;
+  width: 120px;
+  height: 120px;
+  place-items: center;
+}
+.mendloop-diamond-grid {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  transform: rotate(-45deg);
+}
+.mendloop-diamond-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 2px;
+  background-color: #2849c7;
+}
+/* 7-box diamond sliding loader (120x120 stage, 17px boxes, 2px radius, -45deg, step 18.56px)
+   Exact 8-move cycle (10 frames per move @ 60fps = 1.333s total), starting from hollow diamond */
+.mendloop-box-0 { animation: ml-slide-0 1.333s ease-in-out infinite; }
+.mendloop-box-1 { animation: ml-slide-1 1.333s ease-in-out infinite; }
+.mendloop-box-2 { animation: ml-slide-2 1.333s ease-in-out infinite; }
+.mendloop-box-3 { animation: ml-slide-3 1.333s ease-in-out infinite; }
+.mendloop-box-4 { animation: ml-slide-4 1.333s ease-in-out infinite; }
+.mendloop-box-5 { animation: ml-slide-5 1.333s ease-in-out infinite; }
+.mendloop-box-6 { animation: ml-slide-6 1.333s ease-in-out infinite; }
+
+@keyframes ml-slide-0 {
+  0%, 75% { transform: translate(0px, 0px); }
+  87.5%, 100% { transform: translate(0px, 0px); }
+}
+@keyframes ml-slide-1 {
+  0%, 50% { transform: translate(18.56px, 0px); }
+  62.5%, 87.5% { transform: translate(37.12px, 0px); }
+  100% { transform: translate(18.56px, 0px); }
+}
+@keyframes ml-slide-2 {
+  0%, 37.5% { transform: translate(37.12px, 0px); }
+  50%, 87.5% { transform: translate(37.12px, 18.56px); }
+  100% { transform: translate(37.12px, 0px); }
+}
+@keyframes ml-slide-3 {
+  0%, 25% { transform: translate(37.12px, 18.56px); }
+  37.5%, 87.5% { transform: translate(37.12px, 37.12px); }
+  100% { transform: translate(37.12px, 18.56px); }
+}
+@keyframes ml-slide-4 {
+  0%, 12.5% { transform: translate(37.12px, 37.12px); }
+  25%, 87.5% { transform: translate(18.56px, 37.12px); }
+  100% { transform: translate(37.12px, 37.12px); }
+}
+@keyframes ml-slide-5 {
+  0% { transform: translate(18.56px, 37.12px); }
+  12.5%, 87.5% { transform: translate(18.56px, 18.56px); }
+  100% { transform: translate(18.56px, 37.12px); }
+}
+@keyframes ml-slide-6 {
+  0%, 62.5% { transform: translate(0px, 18.56px); }
+  75%, 87.5% { transform: translate(0px, 0px); }
+  100% { transform: translate(0px, 18.56px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mendloop-diamond-box {
+    animation: none;
+  }
+  .mendloop-box-0 { transform: translate(0px, 0px); }
+  .mendloop-box-1 { transform: translate(18.56px, 0px); }
+  .mendloop-box-2 { transform: translate(37.12px, 0px); }
+  .mendloop-box-3 { transform: translate(37.12px, 18.56px); }
+  .mendloop-box-4 { transform: translate(37.12px, 37.12px); }
+  .mendloop-box-5 { transform: translate(18.56px, 37.12px); }
+  .mendloop-box-6 { transform: translate(0px, 18.56px); }
+}

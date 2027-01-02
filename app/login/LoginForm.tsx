@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { useFormStatus } from "react-dom";
 import { motionTiming } from "@/lib/motion";
 import { authenticate } from "./actions";
@@ -22,20 +22,9 @@ function Spinner() {
   );
 }
 
-function SubmitButtons({ message, loginButtonRef }: { message?: string; loginButtonRef: RefObject<HTMLButtonElement | null> }) {
+function SubmitButtons({ loginButtonRef }: { loginButtonRef: RefObject<HTMLButtonElement | null> }) {
   const { pending } = useFormStatus();
   const reducedMotion = useReducedMotion();
-  const [wasPending, setWasPending] = useState(false);
-  const [success, setSuccess] = useState(false);
-
-  useEffect(() => {
-    if (pending) {
-      setWasPending(true);
-      setSuccess(false);
-    } else if (wasPending && !message) {
-      setSuccess(true);
-    }
-  }, [pending, wasPending, message]);
 
   const hover = reducedMotion ? undefined : { y: -2 };
   const tap = reducedMotion ? undefined : { scale: 0.98 };
@@ -49,13 +38,7 @@ function SubmitButtons({ message, loginButtonRef }: { message?: string; loginBut
       <motion.button ref={loginButtonRef} name="intent" value="login" disabled={pending}
         whileHover={hover} whileTap={tap} transition={transition}
         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#17213a] px-5 py-3 font-semibold text-white shadow-sm hover:-translate-y-px hover:bg-[#0f1729] disabled:cursor-not-allowed disabled:opacity-60">
-        {pending ? <><Spinner /> Logging in...</> : success ? (
-          <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: reducedMotion ? 0 : motionTiming.success.duration }}
-            className="flex items-center gap-2 text-emerald-50">
-            <span aria-hidden="true">✓</span> Success
-          </motion.span>
-        ) : "Log in"}
+        {pending ? <><Spinner /> Logging in...</> : "Log in"}
       </motion.button>
       <motion.div whileHover={hover} whileTap={tap} transition={transition}>
         <Link href="/signup"
@@ -178,7 +161,7 @@ export default function LoginForm({ redirectTo, message }: { redirectTo: string 
                     {message}
                   </p>
                 )}
-                <SubmitButtons message={message} loginButtonRef={loginButtonRef} />
+                <SubmitButtons loginButtonRef={loginButtonRef} />
               </form>
             </motion.div>
           </motion.section>
