@@ -132,9 +132,10 @@ function InstructionCard({ title, text, count, rules }: { title: string; text: s
   );
 }
 
-function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: {
+function ResultsPanel({ report, running, disabled, onRunAgain, resultsOpen, onCollapse }: {
   report: Report;
   running: boolean;
+  disabled: boolean;
   onRunAgain: () => void;
   resultsOpen: boolean;
   onCollapse: () => void;
@@ -148,7 +149,8 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
   const passed = rows.filter((row) => row.passed).length;
   const failed = rows.length - passed;
   const selectedRow = rows[selected];
-  const status = running ? "Running" : report.error ? "Error" : "Completed";
+  const hasResults = Boolean(report.rows?.length || report.output);
+  const status = running ? "Running" : report.error ? "Error" : hasResults ? "Completed" : "Not run yet";
   const displayName = (name: string) => name.replace(/^\d+\.\s*/, "");
 
   useEffect(() => {
@@ -192,14 +194,20 @@ function ResultsPanel({ report, running, onRunAgain, resultsOpen, onCollapse }: 
         <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${
           status === "Error" ? "border-rose-200 bg-rose-50 text-rose-800"
             : status === "Running" ? "border-amber-200 bg-amber-50 text-amber-900"
-              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : status === "Not run yet" ? "border-slate-500/40 bg-slate-800 text-slate-300"
+                : "border-emerald-200 bg-emerald-50 text-emerald-800"
         }`}>
-          <span aria-hidden="true">{status === "Error" ? "×" : status === "Running" ? "…" : "✓"}</span>
+          {status !== "Not run yet" && (
+            <span aria-hidden="true">{status === "Error" ? "×" : status === "Running" ? "…" : "✓"}</span>
+          )}
           {status}
         </span>
-        <span className="ml-auto text-xs text-slate-400">{passed} passed · {failed} failed</span>
-        <button type="button" onClick={onRunAgain} disabled={running} className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-50">
-          {running ? "Running..." : "Run again"}
+        {rows.length > 0 && (
+          <span className="ml-auto text-xs text-slate-400">{passed} passed · {failed} failed</span>
+        )}
+        <button type="button" onClick={onRunAgain} disabled={running || disabled}
+          className={`${rows.length > 0 ? "" : "ml-auto "}rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-white/30 disabled:cursor-not-allowed disabled:opacity-50`}>
+          {running ? "Running..." : hasResults ? "Run again" : "Run checks"}
         </button>
         <button type="button" onClick={onCollapse}
           aria-expanded={resultsOpen} className="rounded-lg px-2 py-1 text-xs font-semibold text-[#8ab4ff] hover:bg-white/10">
@@ -407,7 +415,7 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
 
   const item = (p: string) => (
     <li key={p}>
-      <button onClick={() => open(p)} className={`flex w-full items-center gap-2 truncate rounded-lg px-2.5 py-2 text-left text-sm ${p === active ? "bg-[#dcecf7] font-semibold text-[var(--signed-accent)]" : "text-[#33415c] hover:bg-[#eaf4fb]"}`}>
+      <button onClick={() => open(p)} className={`flex w-full items-center gap-2 truncate rounded-lg px-2.5 py-2 text-left text-sm ${p === active ? "bg-sky-100 font-semibold text-blue-700" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current" strokeWidth="1.8">
           <path d="M6 2h8l4 4v16H6z" /><path d="M14 2v5h5" />
         </svg>
@@ -509,7 +517,7 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
         <span role="status" className="shrink-0 text-sm text-mute">{status}</span>
         <span role="timer" className={`shrink-0 rounded-full border border-[#d6e2ec] bg-[#f4f9fc] px-2.5 py-1 text-xs font-semibold ${left < 60 ? "text-rose-600" : "text-[var(--signed-ink)]"}`}>{over ? "Time is up" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
         {over && <button onClick={async () => { await newAttempt(attemptId); window.location.reload(); }} className="btn">New attempt</button>}
-        {over && <span className="shrink-0 text-sm font-semibold text-rose-700">New attempt is needed to Save, Run Checks or Submit.</span>}
+        {over && <span className="shrink-0 rounded-full bg-amber-50 px-3 py-1 text-sm text-amber-800">Start a new attempt to continue</span>}
         <button onClick={() => setLayout((current) => ({ ...current, instructionsOpen: !current.instructionsOpen }))}
           aria-label={layout.instructionsOpen ? "Hide instructions" : "Show instructions"} title={layout.instructionsOpen ? "Hide instructions" : "Show instructions"}
           aria-pressed={layout.instructionsOpen} className="signed-control grid size-8 shrink-0 place-items-center border border-[#d6e2ec] bg-white text-[var(--signed-ink)] hover:bg-[#eaf4fb]">
@@ -557,7 +565,7 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
               <ul>{paths.filter((p) => !p.startsWith("scratch/")).map(item)}</ul>
               <p className="mt-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">scratch (not scored)</p>
               <ul className="pl-3">{paths.filter((p) => p.startsWith("scratch/")).map(item)}</ul>
-              <button onClick={newScratch} className="mx-3 mt-2 rounded-lg px-2 py-1 text-sm text-[#8ab4ff] hover:bg-white/10">+ New file</button>
+              <button onClick={newScratch} disabled={over} className="mx-3 mt-2 rounded-lg px-2 py-1 text-sm text-[#8ab4ff] hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50">+ New file</button>
             </nav>
             {resizeHandle("fileList", "Resize file list", "vertical")}
             <div className="flex min-w-0 flex-1 flex-col">
@@ -578,7 +586,7 @@ export default function Workspace({ challenge: c, attemptId, initial, hints, sec
           </div>
           {resizeHandle("results", "Resize results panel", "horizontal")}
           <div className="min-h-0 overflow-hidden lg:h-full lg:[grid-row:3]">
-            <ResultsPanel report={report} running={running} onRunAgain={() => start(() => runChecks(attemptId))}
+            <ResultsPanel report={report} running={running} disabled={over} onRunAgain={() => start(() => runChecks(attemptId))}
               resultsOpen={layout.resultsOpen}
               onCollapse={() => setLayout((current) => ({ ...current, resultsOpen: !current.resultsOpen }))} />
           </div>

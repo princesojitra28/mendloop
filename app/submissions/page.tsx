@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase";
 
 type Row = { id: string; score: number; solved: boolean; seconds_taken: number; created_at: string;
@@ -12,6 +13,13 @@ export default async function Submissions() {
   return (
     <main className="signed-page min-h-[calc(100dvh-64px)] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="mx-auto max-w-6xl">
+      <Link prefetch={false} href="/challenges"
+        className="-ml-3 inline-flex w-fit items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#17213a] hover:bg-white/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2849c7]">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-none stroke-current" strokeWidth="2">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        Back
+      </Link>
       <section className="max-w-2xl">
         <p className="text-sm font-semibold uppercase tracking-[0.16em] text-accent">Your progress</p>
         <h1 className="mt-2 font-head text-3xl font-extrabold text-[var(--signed-ink)] sm:text-4xl">Submissions</h1>
@@ -44,7 +52,7 @@ export default async function Submissions() {
                     <strong className="mt-1 block text-ink">{s.score}</strong>
                   </div>
                   <div>
-                    <span className="text-sm text-mute">Status</span>
+                    <span className="block text-sm text-mute">Status</span>
                     <span className={`mt-1 inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${
                       s.solved
                         ? "border-emerald-200 bg-emerald-50 text-emerald-800"

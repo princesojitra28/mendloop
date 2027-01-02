@@ -110,8 +110,8 @@ export default function LoginForm({ redirectTo, message }: { redirectTo: string 
                         delay: reducedMotion ? 0 : index * motionTiming.tagline.stagger,
                         ease: motionTiming.tagline.ease,
                       }}
-                      className="inline-block">
-                      {sentence}{index < 2 ? " " : ""}
+                      className={`inline-block ${index < 2 ? "mr-1.5" : ""}`}>
+                      {sentence}
                     </motion.span>
                   ))}
                 </p>
@@ -156,6 +156,11 @@ export default function LoginForm({ redirectTo, message }: { redirectTo: string 
                     </button>
                   </span>
                 </label>
+                <div className="-mt-2 text-right">
+                  <Link prefetch={false} href="/forgot-password" className="text-sm font-semibold text-[#2849c7] hover:underline">
+                    Forgot password?
+                  </Link>
+                </div>
                 {message && (
                   <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
                     {message}
